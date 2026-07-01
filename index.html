@@ -1,0 +1,2104 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Chickens And Guns</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-touch-callout: none; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; font-family: sans-serif; background: #1a1a1a; touch-action: none; }
+    #version-tag { position: fixed; bottom: 6px; right: 10px; color: rgba(255, 255, 255, 0.65); font-size: 13px; z-index: 120; pointer-events: none; }
+    #pantalla-intro { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #1a1a1a; z-index: 100; opacity: 1; transition: opacity 2.5s ease-in-out; }
+    #texto-intro { color: #fff; font-size: 28px; letter-spacing: 2px; }
+    #menu-principal { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 34px 22px 28px; z-index: 10; opacity: 0; transition: opacity .7s ease; pointer-events: none; background: url('https://i.postimg.cc/cL5C8005/Screenshot-20260621-120144.png') no-repeat center center; background-size: cover; }
+    #titulo-juego { color: #000; font-family: 'Arial Rounded MT Bold', 'Comic Sans MS', sans-serif; font-size: 52px; font-weight: 900; text-align: center; margin-top: 4px; z-index: 20; text-shadow: 2px 2px 0 #fff8a8; }
+    #contenedor-menu-3d { position: absolute; width: 46%; height: 74%; top: 10%; right: 2%; pointer-events: none; z-index: 15; }
+    #menu-botones { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-bottom: 34px; z-index: 20; pointer-events: auto; }
+    #btn-jugar, #btn-offline { background: #ccc; color: #000; border: 2px solid #000; padding: 13px 54px; font-size: 22px; font-weight: bold; cursor: pointer; box-shadow: 4px 4px 0 #000; min-width: 240px; }
+    #btn-jugar:active, #btn-offline:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #000; }
+    #perfil-panel { position: absolute; top: 18px; left: 18px; z-index: 30; width: 340px; background: rgba(204,204,204,.94); border: 3px solid #000; box-shadow: 5px 5px 0 #000; padding: 12px; display: flex; gap: 12px; align-items: flex-start; pointer-events: auto; }
+    #avatar-circulo { width: 76px; height: 76px; border-radius: 50%; border: 3px solid #000; background: #e6e6e6; overflow: hidden; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 3px rgba(255,255,255,.35); flex: 0 0 auto; }
+    #avatar-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    #perfil-datos { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+    #nombre-fila { display: flex; gap: 6px; align-items: center; }
+    #input-nombre { width: 100%; background: #f2f2f2; border: 2px solid #000; box-shadow: inset 2px 2px 0 rgba(255,255,255,.5); color: #000; font-weight: bold; font-size: 14px; padding: 8px 10px; outline: none; }
+    #btn-guardar-nombre { background: #ccc; color: #000; border: 2px solid #000; box-shadow: 3px 3px 0 #000; font-weight: bold; font-size: 12px; padding: 8px 10px; cursor: pointer; white-space: nowrap; }
+    #btn-guardar-nombre:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #000; }
+    #nivel-texto { font-size: 12px; font-weight: 900; color: #000; letter-spacing: 1px; }
+    #barra-nivel { width: 100%; height: 18px; border: 2px solid #000; background: #f2f2f2; box-shadow: inset 2px 2px 0 rgba(255,255,255,.6); overflow: hidden; }
+    #barra-nivel-relleno { height: 100%; width: 35%; background: repeating-linear-gradient(45deg, #808080, #808080 8px, #b5b5b5 8px, #b5b5b5 16px); }
+    #pantalla-carga { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; background: #1a1a1a; z-index: 90; opacity: 0; transition: opacity .4s ease; }
+    #logo-pollo { width: 120px; height: 120px; object-fit: contain; animation: girar 2s linear infinite; }
+    @keyframes girar { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    #texto-carga { color: #fff; font-size: 22px; margin-top: 20px; letter-spacing: 1px; }
+    #zona-juego { position: fixed; inset: 0; display: none; z-index: 5; }
+    #contenedor-juego-3d { width: 100%; height: 100%; }
+    #mira-centro { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 10px; height: 10px; background: rgba(255, 255, 255, 0.7); border: 1px solid #000; border-radius: 50%; pointer-events: none; z-index: 40; }
+    #joystick-zona { position: absolute; bottom: 40px; left: 40px; width: 130px; height: 130px; background: rgba(255,255,255,.15); border-radius: 50%; z-index: 30; display: flex; align-items: center; justify-content: center; touch-action: none; border: 3px solid rgba(255,255,255,.35); pointer-events: auto; transition: opacity 0.2s ease; }
+    #joystick-puntero { width: 54px; height: 54px; background: rgba(255,255,255,.75); border-radius: 50%; position: absolute; pointer-events: none; box-shadow: 0 0 8px rgba(0,0,0,0.3); }
+    #interfaz-superior { position: absolute; top: 18px; right: 18px; display: flex; gap: 12px; z-index: 30; pointer-events: auto; transition: opacity 0.2s ease; }
+    .btn-retro { background: #ccc; color: #000; border: 2px solid #000; padding: 10px 20px; font-size: 15px; font-weight: bold; cursor: pointer; box-shadow: 4px 4px 0 #000; text-align: center; }
+    .btn-retro:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #000; }
+    #btn-saltar { position: absolute; bottom: 40px; right: 40px; width: 90px; height: 90px; background: #edd12b; color: #000; border: 3px solid #000; border-radius: 50%; font-size: 16px; font-weight: bold; box-shadow: 4px 4px 0 #000; cursor: pointer; z-index: 30; display: flex; align-items: center; justify-content: center; pointer-events: auto; transition: opacity 0.2s ease; }
+    #btn-saltar:active { transform: scale(0.92); box-shadow: 2px 2px 0 #000; }
+    #btn-disparar { position: absolute; bottom: 40px; right: 150px; width: 90px; height: 90px; z-index: 45; background: #f7a800; display: flex; border-radius: 50%; align-items: center; justify-content: center; border: 3px solid #000; box-shadow: 4px 4px 0 #000; font-size: 14px; font-weight: bold; cursor: pointer; }
+    #btn-disparar:active { transform: scale(0.92); box-shadow: 2px 2px 0 #000; }
+    #btn-agarrar-accion { position: absolute; bottom: 150px; right: 40px; width: 90px; height: 45px; z-index: 45; background: #ccc; }
+    #btn-subir-imagen { position: absolute; bottom: 150px; right: 150px; width: 90px; height: 45px; z-index: 45; background: #3a87ad; display: none; }
+    #controles-distancia-objeto { position: absolute; bottom: 215px; right: 40px; display: none; flex-direction: column; gap: 6px; z-index: 45; }
+    #btn-config-abrir { position: absolute; top: 18px; left: 18px; width: 38px; height: 38px; cursor: pointer; z-index: 45; }
+    #btn-reset-secreto { position: absolute; top: 66px; right: 18px; width: 28px; height: 28px; z-index: 46; border: 2px solid #000; background: #fff; color: #000; font-size: 16px; font-weight: 900; line-height: 1; border-radius: 6px; box-shadow: 2px 2px 0 #000; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    #btn-reset-secreto:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 #000; }
+    #pantalla-reset-secreto { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; z-index: 240; background: rgba(0,0,0,.45); }
+    #menu-reset-secreto { width: min(92vw, 320px); background: #ccc; border: 3px solid #000; box-shadow: 5px 5px 0 #000; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+    #menu-reset-secreto h3 { margin: 0; text-align: center; border-bottom: 2px solid #000; padding-bottom: 6px; }
+    #input-reset-secreto { width: 100%; padding: 9px 10px; border: 2px solid #000; background: #f2f2f2; color: #000; font-weight: 700; outline: none; }
+    #btn-reset-secreto-enviar { padding: 9px 10px; }
+    #btn-construir-abrir { position: absolute; top: 68px; left: 18px; padding: 6px 10px; font-size: 12px; z-index: 45; }
+    #hud-pvp { position: absolute; top: 18px; right: 18px; z-index: 35; background: rgba(204,204,204,0.88); border: 2px solid #000; box-shadow: 4px 4px 0 #000; padding: 6px 8px; display: flex; flex-direction: column; gap: 3px; min-width: 122px; pointer-events: none; color: #000; font-weight: bold; font-size: 11px; }
+    #hud-pvp span { display: block; }
+    .btn-dist { width: 42px; height: 42px; font-size: 18px; font-weight: bold; background: #fff; color: #000; border: 2px solid #000; box-shadow: 2px 2px 0 #000; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .btn-dist:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 #000; }
+    #pantalla-ajustes { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); display: none; align-items: center; justify-content: center; z-index: 200; }
+    #menu-ajustes-panel { background: #ccc; border: 3px solid #000; box-shadow: 5px 5px 0 #000; padding: 22px; width: 290px; display: flex; flex-direction: column; gap: 16px; }
+    #menu-ajustes-panel h3 { margin: 0 0 4px 0; font-size: 20px; text-align: center; color: #000; border-bottom: 2px solid #000; padding-bottom: 6px; }
+    .ajuste-fila { display: flex; flex-direction: column; gap: 6px; }
+    .ajuste-fila label { font-size: 13px; font-weight: bold; color: #000; }
+    .ajuste-fila-check { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; }
+    .ajuste-fila-check label { font-size: 13px; font-weight: bold; color: #000; }
+    #slider-sens { width: 100%; accent-color: #000; cursor: pointer; }
+    #check-camara-mode { width: 22px; height: 22px; accent-color: #000; cursor: pointer; }
+    #pantalla-construccion { position: fixed; inset: 0; background: rgba(0,0,0,0); display: none; align-items: center; justify-content: center; z-index: 190; }
+    #menu-construccion-panel { background: rgba(204, 204, 204, 0.95); border: 3px solid #000; box-shadow: 5px 5px 0 #000; padding: 16px; width: 320px; display: flex; flex-direction: column; gap: 12px; align-items: center; }
+    #btn-cerrar-construccion { align-self: flex-end; padding: 2px 8px; font-size: 11px; }
+    .grid-objetos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; max-height: 280px; overflow-y: auto; padding-right: 4px; }
+    .item-objeto { border: 2px solid #000; background: #eee; cursor: pointer; display: flex; align-items: center; justify-content: center; aspect-ratio: 1; padding: 4px; }
+    .item-objeto img { width: 100%; height: 100%; object-fit: contain; }
+    .item-objeto span { font-size: 11px; font-weight: 900; color: #000; text-align: center; }
+    #controles-edicion-objeto { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); background: rgba(204,204,204,0.95); border: 2px solid #000; padding: 8px 12px; display: none; flex-direction: column; gap: 8px; z-index: 50; align-items: center; width: 220px; }
+    .control-rotar-fila { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 6px; }
+    .control-rotar-fila label { font-size: 11px; font-weight: bold; color: #000; min-width: 50px; }
+    .slider-rotar-custom { accent-color: #000; flex: 1; }
+    #btn-votar { position: absolute; top: 118px; left: 18px; padding: 6px 10px; font-size: 12px; z-index: 45; background: #ffd84d; }
+    #pantalla-voto-crear, #pantalla-voto { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.45); z-index: 210; }
+    #menu-voto-panel, #menu-voto-crear { background: #ccc; border: 3px solid #000; box-shadow: 5px 5px 0 #000; padding: 20px; width: min(92vw, 320px); display: flex; flex-direction: column; gap: 12px; }
+    #menu-voto-panel h3, #menu-voto-crear h3 { margin: 0; text-align: center; border-bottom: 2px solid #000; padding-bottom: 6px; }
+    .fila-voto { display: flex; flex-direction: column; gap: 6px; }
+    .fila-voto label { font-size: 13px; font-weight: bold; color: #000; }
+    #select-voto-jugador, #select-voto-accion, #selector-voto-accion, #selector-voto-objetivo { width: 100%; padding: 8px; border: 2px solid #000; background: #f2f2f2; color: #000; font-weight: bold; outline: none; }
+    #texto-voto-info, #texto-voto-estado, #texto-voto-contador, #texto-voto-resumen { color: #000; font-size: 13px; font-weight: bold; text-align: center; line-height: 1.35; min-height: 18px; }
+    #bloque-voto-activo { display: none; flex-direction: column; gap: 8px; border: 2px solid #000; background: #f2f2f2; padding: 10px; }
+    #fila-voto-acciones { display: flex; gap: 8px; }
+    #fila-voto-acciones .btn-retro { flex: 1; padding: 9px 10px; font-size: 14px; }
+    #texto-voto-contador { font-size: 18px; font-weight: 900; border: 2px dashed #000; padding: 4px 8px; background: #fff; }
+    #btn-voto-si { background: #62c462; }
+    #btn-voto-no { background: #ff6666; }
+    #chat-panel { position: absolute; top: 188px; left: 14px; width: min(178px, 34vw); max-width: 178px; background: rgba(0,0,0,0.72); border: 2px solid #000; box-shadow: 4px 4px 0 #000; display: none; flex-direction: column; gap: 5px; padding: 5px; z-index: 60; color: #fff; pointer-events: auto; }
+    #chat-header { font-size: 9px; font-weight: 900; text-align: center; letter-spacing: 1px; }
+    #chat-messages { max-height: 88px; overflow-y: auto; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.25); padding: 4px; display: flex; flex-direction: column; gap: 3px; font-size: 9px; line-height: 1.15; }
+    .chat-line { word-break: break-word; }
+    .chat-name { font-weight: 900; color: #ffd84d; }
+    .chat-text { color: #fff; }
+    #chat-row { display: flex; gap: 4px; }
+    #chat-input { flex: 1; min-width: 0; border: 1px solid #000; background: #f2f2f2; color: #000; font-size: 10px; padding: 5px 6px; outline: none; }
+    #chat-send { border: 1px solid #000; background: #ffd84d; color: #000; font-weight: 900; font-size: 10px; padding: 5px 7px; cursor: pointer; }
+    #chat-send:active { transform: translate(1px, 1px); }
+    @media (max-width: 700px) {
+      #titulo-juego { font-size: 34px; }
+      #contenedor-menu-3d { width: 100%; height: 44%; right: 0; top: 20%; }
+      #perfil-panel { width: 260px; transform: scale(.9); transform-origin: top left; }
+      #btn-jugar, #btn-offline { min-width: 210px; font-size: 20px; }
+      #joystick-zona { width: 110px; height: 110px; bottom: 30px; left: 30px; }
+      #joystick-puntero { width: 46px; height: 46px; }
+      #btn-saltar { width: 70px; height: 70px; bottom: 20px; right: 20px; font-size: 12px; }
+      #btn-disparar { width: 70px; height: 70px; bottom: 20px; right: 105px; font-size: 12px; }
+      #btn-agarrar-accion { bottom: 105px; right: 20px; width: 70px; height: 40px; font-size: 11px; }
+      #btn-subir-imagen { bottom: 105px; right: 105px; width: 70px; height: 40px; font-size: 11px; }
+      #controles-distancia-objeto { bottom: 160px; right: 20px; }
+      #chat-panel { top: 140px; left: 10px; width: min(166px, 56vw); max-width: 166px; }
+    }
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/js/loaders/GLTFLoader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
+</head>
+<body>
+  <div id="version-tag">v 3.15</div>
+  <div id="pantalla-intro"><div id="texto-intro">By CDN TEAM</div></div>
+  <div id="pantalla-carga">
+    <img id="logo-pollo" src="https://i.postimg.cc/SNYHScVm/Rudy-(1).webp" alt="Pollo">
+    <div id="texto-carga">Loading...</div>
+  </div>
+  <div id="menu-principal">
+    <div id="perfil-panel">
+      <div id="avatar-circulo">
+        <img id="avatar-img" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'><rect width='160' height='160' fill='%23d9d9d9'/><circle cx='80' cy='64' r='30' fill='%23bcbcbc'/><path d='M30 150c8-27 29-40 50-40s42 13 50 40' fill='%23bcbcbc'/></svg>" alt="Personaje">
+      </div>
+      <div id="perfil-datos">
+        <div id="nombre-fila">
+          <input id="input-nombre" type="text" maxlength="16" placeholder="Tu nombre">
+          <button id="btn-guardar-nombre">GUARDAR</button>
+        </div>
+        <div id="nivel-texto">NIVEL <span id="nivel-numero">1</span></div>
+        <div id="barra-nivel"><div id="barra-nivel-relleno"></div></div>
+      </div>
+    </div>
+    <div id="titulo-juego">Chickens And Guns</div>
+    <div id="contenedor-menu-3d"></div>
+    <div id="menu-botones">
+      <button id="btn-jugar">MULTIJUGADOR</button>
+      <button id="btn-offline">OFFLINE</button>
+    </div>
+  </div>
+  <div id="zona-juego">
+    <img id="btn-config-abrir" src="https://i.postimg.cc/zXbbwTpV/15185.png" alt="Ajustes">
+    <button id="btn-construir-abrir" class="btn-retro">CONSTRUIR</button>
+    <button id="btn-votar" class="btn-retro">VOTAR</button>
+    <button id="btn-reset-secreto">?</button>
+    <div id="contenedor-juego-3d"></div>
+    <div id="mira-centro"></div>
+    <div id="interfaz-superior">
+      <button id="btn-camara" class="btn-retro">1ª PERSONA</button>
+    </div>
+    <div id="hud-pvp">
+      <span id="hud-vida">VIDA: 100</span>
+      <span id="hud-ammo">BALAS: 50/50</span>
+    </div>
+    <div id="joystick-zona"><div id="joystick-puntero"></div></div>
+    <button id="btn-disparar" class="btn-retro">DISPARAR</button>
+    <button id="btn-saltar">SALTAR</button>
+    <button id="btn-agarrar-accion" class="btn-retro">AGARRAR</button>
+    <button id="btn-subir-imagen" class="btn-retro">IMAGEN</button>
+    <div id="controles-distancia-objeto">
+      <button id="btn-objeto-mas" class="btn-dist">+</button>
+      <button id="btn-objeto-menos" class="btn-dist">-</button>
+    </div>
+    <div id="chat-panel">
+      <div id="chat-header">CHAT</div>
+      <div id="chat-messages"></div>
+      <div id="chat-row">
+        <input id="chat-input" type="text" maxlength="120" placeholder="Escribe...">
+        <button id="chat-send">OK</button>
+      </div>
+    </div>
+  </div>
+  <div id="pantalla-reset-secreto">
+    <div id="menu-reset-secreto">
+      <h3>Ingresa la contraseña</h3>
+      <input id="input-reset-secreto" type="password" autocomplete="off" maxlength="32" placeholder="Contraseña">
+      <button id="btn-reset-secreto-enviar" class="btn-retro">OK</button>
+    </div>
+  </div>
+  <div id="pantalla-ajustes">
+    <div id="menu-ajustes-panel">
+      <h3>AJUSTES</h3>
+      <div class="ajuste-fila">
+        <label>SENSIBILIDAD</label>
+        <input type="range" id="slider-sens" min="1" max="20" value="5">
+      </div>
+      <div class="ajuste-fila-check">
+        <label>MODO CÁMARA</label>
+        <input type="checkbox" id="check-camara-mode">
+      </div>
+      <button id="btn-ajustes-continue" class="btn-retro">CONTINUE</button>
+      <button id="btn-ajustes-exit" class="btn-retro">EXIT</button>
+    </div>
+  </div>
+  <div id="pantalla-construccion">
+    <div id="menu-construccion-panel">
+      <button id="btn-cerrar-construccion" class="btn-retro">X</button>
+      <div class="grid-objetos">
+        <div class="item-objeto" id="item-pared-madera">
+          <img src="https://i.postimg.cc/vmTfjDdv/Screenshot-20260627-123619.png" alt="Pared">
+        </div>
+        <div class="item-objeto" id="item-rampa-madera">
+          <img src="https://i.postimg.cc/vmTfjDdv/Screenshot-20260627-123619.png" alt="Rampa">
+        </div>
+        <div class="item-objeto" id="item-pared-baja">
+          <img src="https://i.postimg.cc/vmTfjDdv/Screenshot-20260627-123619.png" alt="Pared Baja">
+        </div>
+        <div class="item-objeto" id="item-suelo-madera">
+          <img src="https://i.postimg.cc/vmTfjDdv/Screenshot-20260627-123619.png" alt="Suelo Madera">
+        </div>
+        <div class="item-objeto" id="item-pollo-objeto">
+          <img src="https://i.postimg.cc/GtKNjrTZ/Screenshot-20260405-121659.png" alt="Pollo">
+        </div>
+        <div class="item-objeto" id="item-cuadro-objeto">
+          <img src="https://i.postimg.cc/SxCL0dDf/Screenshot-20260423-181222.png" alt="Cuadro">
+        </div>
+        <div class="item-objeto" id="item-cuadro-youtuber-objeto">
+          <img src="https://i.postimg.cc/MKmjXtrv/Polish-20260629-165335595.png" alt="Cuadro Youtuber">
+        </div>
+        <div class="item-objeto" id="item-gato-objeto">
+          <img src="https://i.postimg.cc/gjzFkYTD/Polish-20260629-175819589.jpg" alt="Gato">
+        </div>
+        <div class="item-objeto" id="item-plataforma-chiquita">
+          <img src="https://i.postimg.cc/vmTfjDdv/Screenshot-20260627-123619.png" alt="Plataforma Chiquita">
+        </div>
+        <div class="item-objeto" id="item-trampa-roja" style="background:#ff3333; border: 3px solid darkred;"></div>
+      </div>
+    </div>
+  </div>
+  <div id="controles-edicion-objeto">
+    <div class="control-rotar-fila">
+      <label>ROTAR Y</label>
+      <input type="range" id="slider-rotar-objeto-y" class="slider-rotar-custom" min="0" max="360" value="0">
+    </div>
+    <div class="control-rotar-fila">
+      <label>ROTAR X</label>
+      <input type="range" id="slider-rotar-objeto-x" class="slider-rotar-custom" min="0" max="360" value="0">
+    </div>
+    <button id="btn-eliminar-objeto" class="btn-retro" style="background:#ff4d4d; padding:4px 8px; font-size:11px; width:100%; margin-top:4px;">ELIMINAR</button>
+  </div>
+  <input type="file" id="input-archivo-imagen" accept="image/*,image/png,image/jpeg,image/jpg" style="display: none;">
+  <audio id="musica-menu" loop crossorigin="anonymous">
+    <source src="https://cdnloljoad915-a11y.github.io/Chicken-song/J.Geco - Chicken Song.mp3" type="audio/mp3">
+  </audio>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      let db = null;
+      let modoOfflineActivo = false;
+      const NOOP_REF = {
+        set: async () => {}, update: async () => {}, remove: async () => {},
+        once: async () => ({ val: () => null }), on: () => {}, off: () => {},
+        transaction: async () => ({ committed: false, snapshot: { val: () => null } }),
+        onDisconnect: () => ({ remove: async () => {} })
+      };
+      function safeDbRef(path) {
+        if (!db || !path) return NOOP_REF;
+        try { return db.ref(path); } catch (_) { return NOOP_REF; }
+      }
+      try {
+        const firebaseConfig = {
+          apiKey: "AIzaSyApQ8UM2LwvbMh0q9YF_H85gU1wAVYGHKI",
+          authDomain: "chickens-and-guns.firebaseapp.com",
+          databaseURL: "https://chickens-and-guns-default-rtdb.firebaseio.com",
+          projectId: "chickens-and-guns",
+          storageBucket: "chickens-and-guns.firebasestorage.app",
+          messagingSenderId: "908916269267",
+          appId: "1:908916269267:web:35f5e4ad13b88a64ecf426",
+          measurementId: "G-3E2HFF58RC"
+        };
+        if (window.firebase && (!firebase.apps || !firebase.apps.length)) firebase.initializeApp(firebaseConfig);
+        if (window.firebase && firebase.apps && firebase.apps.length) db = firebase.database();
+      } catch (_) {}
+      const miId = localStorage.getItem('cag_id') || 'p' + Math.random().toString(36).slice(2, 10);
+      localStorage.setItem('cag_id', miId);
+      const intro = document.getElementById('pantalla-intro');
+      const menu = document.getElementById('menu-principal');
+      const carga = document.getElementById('pantalla-carga');
+      const botonJugar = document.getElementById('btn-jugar');
+      const botonOffline = document.getElementById('btn-offline');
+      const contenedorMenu3D = document.getElementById('contenedor-menu-3d');
+      const musica = document.getElementById('musica-menu');
+      const zonaJuego = document.getElementById('zona-juego');
+      const contenedorJuego3d = document.getElementById('contenedor-juego-3d');
+      const joystickZona = document.getElementById('joystick-zona');
+      const joystickPuntero = document.getElementById('joystick-puntero');
+      const btnCamara = document.getElementById('btn-camara');
+      const btnSaltar = document.getElementById('btn-saltar');
+      const btnDisparar = document.getElementById('btn-disparar');
+      const btnVotar = document.getElementById('btn-votar');
+      const pantallaVotoCrear = document.getElementById('pantalla-voto-crear');
+      const selectorVotoAccion = document.getElementById('selector-voto-accion');
+      const selectorVotoObjetivo = document.getElementById('selector-voto-objetivo');
+      const filaVotoObjetivo = document.getElementById('fila-voto-objetivo');
+      const btnIniciarVoto = document.getElementById('btn-iniciar-voto');
+      const btnCerrarVotoCrear = document.getElementById('btn-cerrar-voto-crear');
+      const pantallaVoto = document.getElementById('pantalla-voto');
+      const textoVotoTitulo = document.getElementById('textoVotoTitulo');
+      const textoVotoInfo = document.getElementById('texto-voto-info');
+      const textoVotoContador = document.getElementById('texto-voto-contador');
+      const textoVotoEstado = document.getElementById('texto-voto-estado');
+      const textoVotoResumen = document.getElementById('texto-voto-resumen');
+      const bloqueVotoActivo = document.getElementById('bloque-voto-activo');
+      const btnVotoSi = document.getElementById('btn-voto-si');
+      const btnVotoNo = document.getElementById('btn-voto-no');
+      const hudVida = document.getElementById('hud-vida');
+      const hudAmmo = document.getElementById('hud-ammo');
+      const inputNombre = document.getElementById('input-nombre');
+      const btnGuardarNombre = document.getElementById('btn-guardar-nombre');
+      const nivelNumero = document.getElementById('nivel-numero');
+      const barraNivelRelleno = document.getElementById('barra-nivel-relleno');
+      const btnConfigAbrir = document.getElementById('btn-config-abrir');
+      const pantallaAjustes = document.getElementById('pantalla-ajustes');
+      const sliderSens = document.getElementById('slider-sens');
+      const checkCamaraMode = document.getElementById('check-camara-mode');
+      const btnAjustesContinue = document.getElementById('btn-ajustes-continue');
+      const btnAjustesExit = document.getElementById('btn-ajustes-exit');
+      const interfazSuperior = document.getElementById('interfaz-superior');
+      const btnConstruirAbrir = document.getElementById('btn-construir-abrir');
+      const pantallaConstruccion = document.getElementById('pantalla-construccion');
+      const btnCerrarConstruccion = document.getElementById('btn-cerrar-construccion');
+      const itemParedMadera = document.getElementById('item-pared-madera');
+      const itemRampaMadera = document.getElementById('item-rampa-madera');
+      const itemParedBaja = document.getElementById('item-pared-baja');
+      const itemSueloMadera = document.getElementById('item-suelo-madera');
+      const itemPolloObjeto = document.getElementById('item-pollo-objeto');
+      const itemCuadroObjeto = document.getElementById('item-cuadro-objeto');
+      const itemPlataformaChiquita = document.getElementById('item-plataforma-chiquita');
+      const itemTrampaRoja = document.getElementById('item-trampa-roja');
+      const btnAgarrarAccion = document.getElementById('btn-agarrar-accion');
+      const btnSubirImagen = document.getElementById('btn-subir-imagen');
+      const controlesDistanciaObjeto = document.getElementById('controles-distancia-objeto');
+      const btnObjetoMas = document.getElementById('btn-objeto-mas');
+      const btnObjetoMenos = document.getElementById('btn-objeto-menos');
+      const inputArchivoImagen = document.getElementById('input-archivo-imagen');
+      const controlesEdicionObjeto = document.getElementById('controles-edicion-objeto');
+      const sliderRotarObjetoY = document.getElementById('slider-rotar-objeto-y');
+      const sliderRotarObjetoX = document.getElementById('slider-rotar-objeto-x');
+      const btnEliminarObjeto = document.getElementById('btn-eliminar-objeto');
+      const chatPanel = document.getElementById('chat-panel');
+      const chatMensajes = document.getElementById('chat-messages');
+      const chatInput = document.getElementById('chat-input');
+      const chatSend = document.getElementById('chat-send');
+      const btnResetSecreto = document.getElementById('btn-reset-secreto');
+      const pantallaResetSecreto = document.getElementById('pantalla-reset-secreto');
+      const inputResetSecreto = document.getElementById('input-reset-secreto');
+      const btnResetSecretoEnviar = document.getElementById('btn-reset-secreto-enviar');
+      const itemCuadroYoutuberObjeto = document.getElementById('item-cuadro-youtuber-objeto');
+      const itemGatoObjeto = document.getElementById('item-gato-objeto');
+      let escenaMenu = null;
+      let camaraMenu = null;
+      let renderizadorMenu = null;
+      let grupoPolloMenu = null;
+      let polloCargadoMenu = false;
+      let tiempoEsperaTerminado = false;
+      let escenaJuego = null;
+      let camaraJuego = null;
+      let renderizadorJuego = null;
+      let grupoPolloJuego = null;
+      let modeloPolloJuegoBase = null;
+      let modeloGatoJuegoBase = null;
+      let jugadorPosicion = null;
+      let enJuego = false;
+      let iniciandoJuego = false;
+      let juegoPausado = false;
+      let isShooting = false;
+      let activePointers = {};
+      let joystickPointerId = null;
+      let joystickCentro = { x: 0, y: 0 };
+      let joystickMovimiento = { x: 0, y: 0 };
+      let velocidadJugador = 0.12;
+      let cameraPointerId = null;
+      let camaraRotacion = { yaw: 0, pitch: 0 };
+      let modoPrimeraPersona = true;
+      let multiplicadorSens = 0.001;
+      let valorSensibilidad = 0.005;
+      let modoCamaraOculta = false;
+      let velocidadY = 0;
+      let gravedad = -0.012;
+      let fuerzaSalto = 0.22;
+      let enSuelo = true;
+      let alturaSuelo = 0.75;
+      let ultimoTiempoSuelo = performance.now();
+      let ventanaCoyote = 150;
+      let perfilNombre = localStorage.getItem('cag_nombre') || 'Jugador';
+      let perfilNivel = parseInt(localStorage.getItem('cag_nivel') || '1', 10);
+      let perfilXp = parseInt(localStorage.getItem('cag_xp') || '35', 10);
+      let ultimoEnvioRed = 0;
+      let jugadoresRemotos = new Map();
+      let menuMusicInterval = null;
+      let texturaParedMadera = null;
+      let texturaCuadroBase = null;
+      let texturaCuadroYoutuber = null;
+      let listadoParedesMundo = new Map();
+      let objetoAgarradoLocal = null;
+      let distanciaObjetoAgarrado = 3.8;
+      let rayoVerdeLocal = null;
+      let remotoRayosLineas = new Map();
+      let raycasterMira = new THREE.Raycaster();
+      let objetoApuntadoCuadro = null;
+      let objetoApuntadoCualquiera = null;
+      let armaModelBase = null;
+      let armaLocalView = null;
+      let armaLocalViewTP = null;
+      let balasActivas = [];
+      let shotSeq = 0;
+      let vidaMaxima = 100;
+      let vidaLocal = 100;
+      let ammoMaxima = 50;
+      let ammoLocal = 50;
+      let reloadingUntil = 0;
+      let canFireUntil = 0;
+      let jugadorMuerto = false;
+      let respawnAt = 0;
+      let keepFirstPersonBeforeDeath = true;
+      let processedShots = new Set();
+      let datosPlayersGlobales = {};
+      let votoActualGlobal = null;
+      let ultimoVotoProcesado = '';
+      let modeloPolloMuerteBase = null;
+      let grupoPolloMuertoTemporal = null;
+      let tiempoDesaparicionMuerte = 0;
+      let intervaloVotoLocal = null;
+      let chatMensajesRef = null;
+      let chatCargado = false;
+      let mensajesChatLimitados = 0;
+      const mixersMuerte = [];
+      const muertosRemotos = new Map();
+      let flashDanioAct = 0;
+      let jumpHoldActivo = false;
+      let saltosEnAire = 0;
+      let jetpackActivo = false;
+      let jetpackFuel = 0;
+      let jetpackParticulas = [];
+      const CODIGO_REINICIO_TOTAL = 'cdnaxhjyus37919sk';
+      let reinicioTotalPendiente = localStorage.getItem('cag_reinicio_total') === '1';
+
+      if (inputNombre) inputNombre.value = perfilNombre;
+      if (nivelNumero) nivelNumero.textContent = String(perfilNivel);
+      if (barraNivelRelleno) barraNivelRelleno.style.width = Math.max(8, Math.min(100, perfilXp)) + '%';
+      if (musica) { musica.volume = 0.35; musica.preload = "auto"; }
+      if (chatPanel) chatPanel.style.display = 'none';
+
+      const cargadorTexturasGlobal = new THREE.TextureLoader();
+      texturaParedMadera = cargadorTexturasGlobal.load('https://i.postimg.cc/vmTfjDdv/Screenshot-20260627-123619.png');
+      texturaParedMadera.wrapS = THREE.RepeatWrapping;
+      texturaParedMadera.wrapT = THREE.RepeatWrapping;
+      texturaParedMadera.repeat.set(2, 1);
+      texturaCuadroBase = cargadorTexturasGlobal.load('https://i.postimg.cc/SxCL0dDf/Screenshot-20260423-181222.png');
+      texturaCuadroYoutuber = cargadorTexturasGlobal.load('https://i.postimg.cc/MKmjXtrv/Polish-20260629-165335595.png');
+
+      function prepararArmaJuegoBase() {
+        if (armaModelBase) return Promise.resolve(armaModelBase);
+        if (!window.__armaJuegoPromise) {
+          window.__armaJuegoPromise = cargarModeloConReintentos('https://cdnloljoad915-a11y.github.io/Arbol/gun.glb', 0.8, 4).then((modelo) => {
+            armaModelBase = modelo;
+            return armaModelBase;
+          });
+        }
+        return window.__armaJuegoPromise;
+      }
+      function prepararPolloMuerteBase() {
+        if (modeloPolloMuerteBase) return Promise.resolve(modeloPolloMuerteBase);
+        if (!window.__polloMuertePromise) {
+          window.__polloMuertePromise = new Promise((resolve) => {
+            const loader = new THREE.GLTFLoader();
+            loader.load('https://cdnloljoad915-a11y.github.io/Chicken-dead/chicken_gun_rudy_death_animation.glb', (gltf) => {
+              const modelo = gltf.scene;
+              centrarYApoyarModelo(modelo, 1.15);
+              modelo.userData.deathAnimations = gltf.animations || [];
+              modeloPolloMuerteBase = modelo;
+              resolve(modeloPolloMuerteBase);
+            }, undefined, () => {
+              const fallback = crearPolloFallback();
+              fallback.userData.deathAnimations = [];
+              modeloPolloMuerteBase = fallback;
+              resolve(modeloPolloMuerteBase);
+            });
+          });
+        }
+        return window.__polloMuertePromise;
+      }
+      function obtenerNombreJugadorDesdeId(id) {
+        if (id === miId) return 'Tú';
+        const jugador = jugadoresRemotos.get(id);
+        if (jugador && jugador.etiqueta && jugador.etiqueta.nombre) return jugador.etiqueta.nombre;
+        if (datosPlayersGlobales[id] && datosPlayersGlobales[id].name) return datosPlayersGlobales[id].name;
+        return 'Jugador';
+      }
+      function votoEstaActivo(voto = votoActualGlobal) {
+        return !!(voto && !voto.executed && typeof voto.endsAt === 'number' && voto.endsAt > Date.now());
+      }
+      function contarVotos(voto) {
+        const yes = Object.keys((voto && voto.votes && voto.votes.yes) || {}).length;
+        const no = Object.keys((voto && voto.votes && voto.votes.no) || {}).length;
+        return { yes, no };
+      }
+      function actualizarListaVotoJugadores() {
+        if (!selectorVotoObjetivo) return;
+        selectorVotoObjetivo.innerHTML = '';
+        const op1 = document.createElement('option');
+        op1.value = '';
+        op1.textContent = 'Selecciona un jugador';
+        selectorVotoObjetivo.appendChild(op1);
+        Object.keys(datosPlayersGlobales || {}).forEach((id) => {
+          if (id === miId) return;
+          const p = datosPlayersGlobales[id] || {};
+          if (p.dead) return;
+          const opt = document.createElement('option');
+          opt.value = id;
+          opt.textContent = p.name || obtenerNombreJugadorDesdeId(id);
+          selectorVotoObjetivo.appendChild(opt);
+        });
+      }
+      function actualizarListaVotacion() {
+        const voto = votoActualGlobal;
+        const activo = votoEstaActivo(voto);
+        if (pantallaVotoCrear) pantallaVotoCrear.style.display = activo ? 'none' : 'flex';
+        if (pantallaVoto) pantallaVoto.style.display = activo ? 'flex' : 'none';
+        if (btnVotar) btnVotar.disabled = activo || jugadorMuerto;
+        if (btnIniciarVoto) btnIniciarVoto.disabled = activo;
+        if (selectorVotoAccion) selectorVotoAccion.disabled = activo;
+        if (selectorVotoObjetivo) selectorVotoObjetivo.disabled = activo;
+        if (filaVotoObjetivo) filaVotoObjetivo.style.display = selectorVotoAccion && selectorVotoAccion.value === 'clear' ? 'none' : 'flex';
+        if (!voto) {
+          if (textoVotoEstado) textoVotoEstado.textContent = 'Sin votación activa.';
+          if (textoVotoContador) textoVotoContador.textContent = '7';
+          if (textoVotoResumen) textoVotoResumen.textContent = '';
+          if (textoVotoInfo) textoVotoInfo.textContent = 'Inicia un voto y el resto podrá votar sí o no durante 7 segundos.';
+          if (btnVotoSi) btnVotoSi.disabled = true;
+          if (btnVotoNo) btnVotoNo.disabled = true;
+          if (bloqueVotoActivo) bloqueVotoActivo.style.display = 'none';
+          return;
+        }
+        const total = contarVotos(voto);
+        const faltan = Math.max(0, Math.ceil(((voto.endsAt || Date.now()) - Date.now()) / 1000));
+        if (textoVotoEstado) {
+          textoVotoEstado.textContent = voto.type === 'clear'
+            ? 'Votación para limpiar todos los objetos'
+            : 'Votación para sacar a ' + obtenerNombreJugadorDesdeId(voto.targetId);
+        }
+        if (textoVotoContador) textoVotoContador.textContent = String(faltan);
+        if (textoVotoResumen) textoVotoResumen.textContent = 'Sí: ' + total.yes + ' · No: ' + total.no;
+        if (textoVotoInfo) {
+          textoVotoInfo.textContent = 'La votación dura 7 segundos. No puedes iniciar otra mientras haya una activa.';
+        }
+        if (bloqueVotoActivo) bloqueVotoActivo.style.display = 'flex';
+        const yaVoto = !!((voto.votes && voto.votes.yes && voto.votes.yes[miId]) || (voto.votes && voto.votes.no && voto.votes.no[miId]));
+        if (btnVotoSi) btnVotoSi.disabled = yaVoto;
+        if (btnVotoNo) btnVotoNo.disabled = yaVoto;
+      }
+      function abrirPanelVoto() { actualizarListaVotacion(); }
+      function cerrarPanelVoto() {
+        if (votoEstaActivo()) return;
+        if (pantallaVotoCrear) pantallaVotoCrear.style.display = 'none';
+        if (pantallaVoto) pantallaVoto.style.display = 'none';
+      }
+      function limpiarTodosLosObjetosPorVoto() {
+        listadoParedesMundo.forEach((obj) => { if (escenaJuego) escenaJuego.remove(obj); });
+        listadoParedesMundo.clear();
+        if (objetoAgarradoLocal) soltarObjetoAgarrado();
+        objetoApuntadoCuadro = null;
+        objetoApuntadoCualquiera = null;
+        if (db && !modoOfflineActivo) {
+          try { safeDbRef('walls').remove(); } catch (_) {}
+        }
+      }
+      function volverAlMenuGeneral() {
+        pantallaAjustes.style.display = 'none';
+        juegoPausado = false;
+        enJuego = false;
+        if (pantallaVotoCrear) pantallaVotoCrear.style.display = 'none';
+        if (pantallaVoto) pantallaVoto.style.display = 'none';
+        soltarObjetoAgarrado();
+        const salir = () => {
+          jugadoresRemotos.forEach((j) => { if (escenaJuego) escenaJuego.remove(j.grupo); });
+          jugadoresRemotos.clear();
+          listadoParedesMundo.forEach((m) => { if (escenaJuego) escenaJuego.remove(m); });
+          listadoParedesMundo.clear();
+          if (grupoPolloMuertoTemporal && escenaJuego) escenaJuego.remove(grupoPolloMuertoTemporal);
+          grupoPolloMuertoTemporal = null;
+          if (zonaJuego) zonaJuego.style.display = 'none';
+          if (menu) { menu.style.display = 'flex'; menu.style.pointerEvents = 'auto'; menu.style.opacity = '1'; }
+          iniciandoJuego = false;
+          arrancarMusicaMenuForzado();
+          animarMenu();
+        };
+        if (db && !modoOfflineActivo) {
+          try { safeDbRef('players/' + miId).remove().then(salir).catch(salir); } catch (_) { salir(); }
+        } else salir();
+      }
+      function ejecutarResultadoVoto(voto) {
+        if (!voto || !voto.id) return;
+        if (voto.type === 'clear') {
+          limpiarTodosLosObjetosPorVoto();
+        } else if (voto.type === 'kick') {
+          if (voto.targetId === miId) volverAlMenuGeneral();
+          else if (db && !modoOfflineActivo && voto.targetId) { try { safeDbRef('players/' + voto.targetId).remove(); } catch (_) {} }
+        }
+      }
+      function finalizarVotoSiToca(voto) {
+        if (!db || modoOfflineActivo || !voto || voto.executed || !voto.id) return;
+        if (typeof voto.endsAt === 'number' && Date.now() < voto.endsAt) return;
+        try {
+          safeDbRef('votes/current').transaction((curr) => {
+            if (!curr || curr.id !== voto.id) return curr;
+            if (curr.executed) return curr;
+            if (typeof curr.endsAt === 'number' && Date.now() < curr.endsAt) return curr;
+            curr.executed = true;
+            curr.resolvedAt = Date.now();
+            return curr;
+          });
+        } catch (_) {}
+      }
+      function iniciarVotoGlobal() {
+        if (!db || modoOfflineActivo || jugadorMuerto) return;
+        const accion = selectorVotoAccion ? selectorVotoAccion.value : 'kick';
+        const targetId = accion === 'kick' && selectorVotoObjetivo ? selectorVotoObjetivo.value : '';
+        if (accion === 'kick' && (!targetId || targetId === miId)) return;
+        const ahora = Date.now();
+        const votoId = 'v_' + ahora + '_' + Math.random().toString(36).slice(2, 8);
+        const targetName = accion === 'kick' ? obtenerNombreJugadorDesdeId(targetId) : '';
+        safeDbRef('votes/current').transaction((curr) => {
+          if (curr && !curr.executed && typeof curr.endsAt === 'number' && curr.endsAt > ahora) return curr;
+          return {
+            id: votoId, type: accion, targetId: accion === 'kick' ? targetId : '',
+            targetName, initiatorId: miId, initiatorName: perfilNombre,
+            votes: { yes: { [miId]: true }, no: {} },
+            createdAt: ahora, endsAt: ahora + 7000, executed: false
+          };
+        }, (error, committed) => { if (!error && committed) abrirPanelVoto(); });
+      }
+      function votarEnCurso(valor) {
+        if (!db || modoOfflineActivo) return;
+        const voto = votoActualGlobal;
+        if (!votoEstaActivo(voto)) return;
+        const ya = (voto.votes && voto.votes.yes && voto.votes.yes[miId]) || (voto.votes && voto.votes.no && voto.votes.no[miId]);
+        if (ya) return;
+        safeDbRef('votes/current').transaction((curr) => {
+          if (!curr || curr.id !== voto.id || curr.executed) return curr;
+          if (typeof curr.endsAt === 'number' && Date.now() >= curr.endsAt) return curr;
+          curr.votes = curr.votes || { yes: {}, no: {} };
+          curr.votes.yes = curr.votes.yes || {};
+          curr.votes.no = curr.votes.no || {};
+          if (curr.votes.yes[miId] || curr.votes.no[miId]) return curr;
+          curr.votes[valor][miId] = true;
+          return curr;
+        });
+      }
+      function procesarVotoGlobal(voto) {
+        votoActualGlobal = voto || null;
+        actualizarListaVotoJugadores();
+        if (!voto || !voto.id) {
+          if (btnVotar) btnVotar.disabled = false;
+          cerrarPanelVoto();
+          return;
+        }
+        if (votoEstaActivo(voto)) {
+          if (btnVotar) btnVotar.disabled = true;
+          actualizarListaVotacion();
+          return;
+        }
+        if (!voto.executed) { finalizarVotoSiToca(voto); return; }
+        if (ultimoVotoProcesado === voto.id) return;
+        ultimoVotoProcesado = voto.id;
+        if (btnVotar) btnVotar.disabled = false;
+        ejecutarResultadoVoto(voto);
+        if (safeDbRef) { try { safeDbRef('votes/current').remove(); } catch (_) {} }
+        cerrarPanelVoto();
+      }
+      function guardarPerfil() {
+        perfilNombre = (inputNombre.value || 'Jugador').trim();
+        localStorage.setItem('cag_nombre', perfilNombre);
+        localStorage.setItem('cag_nivel', perfilNivel);
+        localStorage.setItem('cag_xp', perfilXp);
+        if (db && !modoOfflineActivo) { try { safeDbRef('players/' + miId).update({ name: perfilNombre }); } catch (_) {} }
+      }
+      function detenerMusicaMenu() {
+        if (menuMusicInterval) { clearInterval(menuMusicInterval); menuMusicInterval = null; }
+        if (musica) { musica.pause(); }
+      }
+      function actualizarEtiquetaNombre(etiqueta, nombre) {
+        if (!etiqueta || !etiqueta.ctx || !etiqueta.canvas || !etiqueta.texture) return;
+        const ctx = etiqueta.ctx;
+        const canvas = etiqueta.canvas;
+        const texto = (nombre || 'Jugador').trim() || 'Jugador';
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#ff0000';
+        ctx.font = 'bold 48px Arial';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(texto, canvas.width / 2, canvas.height / 2 + 2);
+        etiqueta.texture.needsUpdate = true;
+        etiqueta.nombre = texto;
+      }
+      function crearEtiquetaNombre(nombre) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 128;
+        const ctx = canvas.getContext('2d');
+        const texture = new THREE.CanvasTexture(canvas);
+        texture.minFilter = THREE.LinearFilter;
+        texture.magFilter = THREE.LinearFilter;
+        texture.needsUpdate = true;
+        const material = new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false, depthWrite: false });
+        const sprite = new THREE.Sprite(material);
+        sprite.scale.set(1.8, 0.45, 1);
+        const etiqueta = { canvas, ctx, texture, sprite, nombre: '' };
+        actualizarEtiquetaNombre(etiqueta, nombre || 'Jugador');
+        return etiqueta;
+      }
+      function crearArmaFallback() {
+        const grupo = new THREE.Group();
+        const mat = new THREE.MeshStandardMaterial({ color: 0x2a2a2a, roughness: 0.6, metalness: 0.2 });
+        const matCuerpo = new THREE.MeshStandardMaterial({ color: 0x6d6d6d, roughness: 0.5, metalness: 0.3 });
+        const base = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.18, 0.18), mat);
+        const canion = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.08, 0.08), matCuerpo);
+        canion.position.set(0.45, 0.03, 0);
+        const empuñadura = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.24, 0.12), mat);
+        empuñadura.position.set(0.08, -0.16, 0);
+        grupo.add(base, canion, empuñadura);
+        return grupo;
+      }
+      function ajustarModeloArma(modelo, tamañoObjetivo) {
+        if (!modelo) return modelo;
+        modelo.updateMatrixWorld(true);
+        const caja = new THREE.Box3().setFromObject(modelo);
+        const tam = new THREE.Vector3();
+        caja.getSize(tam);
+        const maxDim = Math.max(tam.x, tam.y, tam.z) || 1;
+        const escala = tamañoObjetivo / maxDim;
+        modelo.scale.multiplyScalar(escala);
+        modelo.updateMatrixWorld(true);
+        const caja2 = new THREE.Box3().setFromObject(modelo);
+        const centro = caja2.getCenter(new THREE.Vector3());
+        const min = caja2.min.clone();
+        modelo.position.x -= centro.x;
+        modelo.position.z -= centro.z;
+        modelo.position.y -= min.y;
+        return modelo;
+      }
+      function clonarArmaBase(tamañoObjetivo = 2.7) {
+        if (armaModelBase) {
+          const clon = THREE.SkeletonUtils && typeof THREE.SkeletonUtils.clone === 'function' ? THREE.SkeletonUtils.clone(armaModelBase) : armaModelBase.clone(true);
+          ajustarModeloArma(clon, tamañoObjetivo);
+          return clon;
+        }
+        const fallback = crearArmaFallback();
+        ajustarModeloArma(fallback, tamañoObjetivo);
+        return fallback;
+      }
+      function crearHitboxOculta(ancho, alto, profundo, x = 0, y = 0, z = 0) {
+        const hit = new THREE.Mesh(new THREE.BoxGeometry(ancho, alto, profundo), new THREE.MeshBasicMaterial({ visible: false }));
+        hit.position.set(x, y, z);
+        hit.userData.isHitbox = true;
+        return hit;
+      }
+      function centrarYApoyarModelo(modelo, escala) {
+        if (!modelo) return;
+        modelo.scale.set(escala, escala, escala);
+        modelo.updateMatrixWorld(true);
+        const caja = new THREE.Box3().setFromObject(modelo);
+        const centro = caja.getCenter(new THREE.Vector3());
+        const min = caja.min.clone();
+        modelo.position.x -= centro.x;
+        modelo.position.z -= centro.z;
+        modelo.position.y -= min.y;
+        modelo.position.y += 0.02;
+      }
+      function marcarTargetParentEnArbol(obj, parent) {
+        if (!obj || !parent || typeof obj.traverse !== 'function') return;
+        obj.traverse((n) => {
+          if (n && n.userData) n.userData.targetParent = parent;
+        });
+      }
+      function crearGatoFallback() {
+        const grupo = new THREE.Group();
+        const matCuerpo = new THREE.MeshStandardMaterial({ color: 0x8b5a3c, roughness: 0.95 });
+        const matPanza = new THREE.MeshStandardMaterial({ color: 0xc89a72, roughness: 0.95 });
+        const matOjo = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.85 });
+        const matNariz = new THREE.MeshStandardMaterial({ color: 0xff9ea8, roughness: 0.8 });
+        const cuerpo = new THREE.Mesh(new THREE.SphereGeometry(0.52, 18, 14), matCuerpo);
+        cuerpo.scale.set(1.25, 0.9, 0.95);
+        cuerpo.position.set(0, 0.48, 0);
+        const cabeza = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 12), matCuerpo);
+        cabeza.position.set(0.47, 0.83, 0);
+        const oreja1 = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.18, 6), matCuerpo);
+        oreja1.rotation.z = -0.25;
+        oreja1.position.set(0.55, 1.07, 0.12);
+        const oreja2 = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.18, 6), matCuerpo);
+        oreja2.rotation.z = 0.25;
+        oreja2.position.set(0.55, 1.07, -0.12);
+        const panza = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 12), matPanza);
+        panza.scale.set(1.1, 0.7, 0.55);
+        panza.position.set(-0.02, 0.38, 0);
+        const ojo1 = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 10), matOjo);
+        ojo1.position.set(0.56, 0.89, 0.09);
+        const ojo2 = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 10), matOjo);
+        ojo2.position.set(0.56, 0.89, -0.09);
+        const nariz = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 8), matNariz);
+        nariz.position.set(0.69, 0.82, 0);
+        const cola = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.2, 5), matCuerpo);
+        cola.rotation.z = Math.PI / 2;
+        cola.position.set(-0.5, 0.55, 0);
+        const pata1 = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.22, 6), matCuerpo);
+        pata1.position.set(0.04, 0.12, 0.08);
+        const pata2 = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.22, 6), matCuerpo);
+        pata2.position.set(-0.08, 0.12, -0.08);
+        grupo.add(cuerpo, cabeza, oreja1, oreja2, panza, ojo1, ojo2, nariz, cola, pata1, pata2);
+        centrarYApoyarModelo(grupo, 0.72);
+        return grupo;
+      }
+      function prepararGatoJuegoBase() {
+        if (window.__gatoJuegoPromise) return window.__gatoJuegoPromise;
+        window.__gatoJuegoPromise = new Promise((resolve) => {
+          const loader = new THREE.GLTFLoader();
+          loader.load('https://cdnloljoad915-a11y.github.io/Gato/chicken_gun-cat.glb', (gltf) => {
+            const modelo = gltf.scene;
+            centrarYApoyarModelo(modelo, 0.72);
+            modeloGatoJuegoBase = modelo;
+            resolve(modeloGatoJuegoBase);
+          }, undefined, () => {
+            const fallback = crearGatoFallback();
+            modeloGatoJuegoBase = fallback;
+            resolve(modeloGatoJuegoBase);
+          });
+        });
+        return window.__gatoJuegoPromise;
+      }
+      function crearInstanciaGatoVisual() {
+        const grupo = new THREE.Group();
+        grupo.tipoObjeto = 'gato';
+        const hitBoxGeo = new THREE.BoxGeometry(1.0, 0.9, 1.5);
+        const hitBoxMat = new THREE.MeshBasicMaterial({ visible: false });
+        const hitBoxMesh = new THREE.Mesh(hitBoxGeo, hitBoxMat);
+        hitBoxMesh.position.set(0, 0.5, 0);
+        hitBoxMesh.userData.targetParent = grupo;
+        grupo.add(hitBoxMesh);
+        grupo.hitBoxMesh = hitBoxMesh;
+        if (modeloGatoJuegoBase) {
+          const clon = THREE.SkeletonUtils && typeof THREE.SkeletonUtils.clone === 'function' ? THREE.SkeletonUtils.clone(modeloGatoJuegoBase) : modeloGatoJuegoBase.clone(true);
+          centrarYApoyarModelo(clon, 0.72);
+          marcarTargetParentEnArbol(clon, grupo);
+          grupo.add(clon);
+        } else {
+          prepararGatoJuegoBase().then((base) => {
+            if (!base || !grupo.parent) return;
+            grupo.clear();
+            const hit = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.9, 1.5), new THREE.MeshBasicMaterial({ visible: false }));
+            hit.position.set(0, 0.5, 0);
+            hit.userData.targetParent = grupo;
+            grupo.add(hit);
+            grupo.hitBoxMesh = hit;
+            const clon2 = THREE.SkeletonUtils && typeof THREE.SkeletonUtils.clone === 'function' ? THREE.SkeletonUtils.clone(base) : base.clone(true);
+            centrarYApoyarModelo(clon2, 0.72);
+            marcarTargetParentEnArbol(clon2, grupo);
+            grupo.add(clon2);
+          });
+          grupo.add(crearGatoFallback());
+        }
+        return grupo;
+      }
+      function generarInstanciaCuadroYoutuberVisual() {
+        const geo = new THREE.BoxGeometry(2.0, 2.0, 0.15);
+        const mat = new THREE.MeshStandardMaterial({ map: texturaCuadroYoutuber, roughness: 0.7, metalness: 0.1 });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.geometry.computeBoundingBox();
+        mesh.tipoObjeto = 'cuadro_youtuber';
+        mesh.bloqueaImagen = true;
+        mesh.lastImgData = '';
+        mesh.hitBoxMesh = crearHitboxOculta(2.0, 2.0, 0.15);
+        mesh.hitBoxMesh.userData.targetParent = mesh;
+        mesh.add(mesh.hitBoxMesh);
+        return mesh;
+      }
+      function crearPolloFallback() {
+        const grupo = new THREE.Group();
+        const matCuerpo = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 });
+        const matPico = new THREE.MeshStandardMaterial({ color: 0xf0b000, roughness: 0.9 });
+        const matOjo = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.8 });
+        const matPata = new THREE.MeshStandardMaterial({ color: 0xb36a2e, roughness: 0.9 });
+        const cuerpo = new THREE.Mesh(new THREE.SphereGeometry(0.55, 20, 16), matCuerpo);
+        cuerpo.scale.set(1.1, 1.0, 0.95); cuerpo.position.set(0, 0.55, 0);
+        const cabeza = new THREE.Mesh(new THREE.SphereGeometry(0.3, 18, 14), matCuerpo);
+        cabeza.position.set(0.42, 0.95, 0);
+        const pico = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.18, 8), matPico);
+        pico.rotation.z = -Math.PI / 2; pico.position.set(0.72, 0.93, 0);
+        const ojo1 = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 10), matOjo);
+        ojo1.position.set(0.49, 1.02, 0.11);
+        const ojo2 = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 10), matOjo);
+        ojo2.position.set(0.49, 1.02, -0.11);
+        const ala1 = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), matCuerpo);
+        ala1.scale.set(0.7, 0.4, 0.15); ala1.rotation.z = -0.35; ala1.position.set(-0.15, 0.58, 0.36);
+        const ala2 = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), matCuerpo);
+        ala2.scale.set(0.7, 0.4, 0.15); ala2.rotation.z = 0.35; ala2.position.set(-0.15, 0.58, -0.36);
+        const pata1 = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.28, 8), matPata);
+        pata1.position.set(0.08, 0.14, 0.1);
+        const pata2 = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.28, 8), matPata);
+        pata2.position.set(-0.08, 0.14, -0.1);
+        grupo.add(cuerpo, cabeza, pico, ojo1, ojo2, ala1, ala2, pata1, pata2);
+        centrarYApoyarModelo(grupo, 0.8);
+        return grupo;
+      }
+      function cargarModeloConReintentos(url, escala, intentos) {
+        return new Promise((resolve) => {
+          const loader = new THREE.GLTFLoader();
+          let intento = 0;
+          const cargar = () => {
+            loader.load(url, (gltf) => {
+              const modelo = gltf.scene;
+              centrarYApoyarModelo(modelo, escala);
+              resolve(modelo);
+            }, undefined, () => {
+              intento++;
+              if (intento < intentos) setTimeout(cargar, 400 * intento);
+              else resolve(crearPolloFallback());
+            });
+          };
+          cargar();
+        });
+      }
+      function forzarMusica() {
+        if (!musica || enJuego) return;
+        const intento = musica.play();
+        if (intento && typeof intento.catch === 'function') intento.catch(() => {});
+      }
+      function arrancarMusicaMenuForzado() {
+        if (enJuego) return;
+        if (menuMusicInterval) clearInterval(menuMusicInterval);
+        const intentar = () => { if (!enJuego) forzarMusica(); };
+        intentar();
+        menuMusicInterval = setInterval(() => { if (!enJuego && musica && musica.paused) intentar(); }, 1000);
+      }
+      window.addEventListener('click', forzarMusica);
+      window.addEventListener('pointerdown', forzarMusica);
+      function verificarCambioAMenu() {
+        if (polloCargadoMenu && tiempoEsperaTerminado && menu) {
+          menu.style.pointerEvents = 'auto';
+          menu.style.opacity = '1';
+          arrancarMusicaMenuForzado();
+        }
+      }
+      function crearVisualJugadorDesdeBase(nombre, base) {
+        if (!base) return null;
+        const grupo = new THREE.Group();
+        const modelo = THREE.SkeletonUtils && typeof THREE.SkeletonUtils.clone === 'function' ? THREE.SkeletonUtils.clone(base) : base.clone(true);
+        modelo.scale.set(0.8, 0.8, 0.8);
+        centrarYApoyarModelo(modelo, 0.8);
+        grupo.add(modelo);
+        const hitBoxMesh = crearHitboxOculta(1.2, 1.8, 1.2, 0, 0.9, 0);
+        hitBoxMesh.userData.targetParent = grupo;
+        grupo.add(hitBoxMesh);
+        const etiqueta = crearEtiquetaNombre(nombre);
+        etiqueta.sprite.position.set(0, 1.7, 0);
+        grupo.add(etiqueta.sprite);
+        return { grupo, modelo, etiqueta, hitBoxMesh, arma: null, objetivoPos: new THREE.Vector3(0, 0, 0), objetivoYaw: 0, hp: vidaMaxima, dead: false, deathGroup: null, deathMixer: null, deathPlaying: false };
+      }
+      function crearInstanciaPolloMuerto(baseModelo, yaw) {
+        const base = baseModelo || modeloPolloMuerteBase;
+        if (!base) return null;
+        const source = base.clone ? base : base.scene;
+        const escena = THREE.SkeletonUtils && typeof THREE.SkeletonUtils.clone === 'function' ? THREE.SkeletonUtils.clone(source) : source.clone(true);
+        centrarYApoyarModelo(escena, 1.15);
+        escena.visible = true;
+        escena.userData.fixedYaw = typeof yaw === 'number' ? yaw : 0;
+        escena.userData.baseY = 0;
+        escena.userData.spawnAt = Date.now();
+        escena.rotation.y = escena.userData.fixedYaw;
+        const mixer = new THREE.AnimationMixer(escena);
+        const clips = (base.userData && base.userData.deathAnimations) || [];
+        if (clips.length) {
+          const action = mixer.clipAction(clips[0]);
+          action.reset();
+          action.setLoop(THREE.LoopOnce, 1);
+          action.clampWhenFinished = true;
+          action.play();
+        }
+        mixersMuerte.push(mixer);
+        return { escena, mixer };
+      }
+      function actualizarAnimacionesMuerte(dt) {
+        for (let i = mixersMuerte.length - 1; i >= 0; i--) {
+          const m = mixersMuerte[i];
+          if (!m) { mixersMuerte.splice(i, 1); continue; }
+          m.update(dt);
+        }
+      }
+      function limpiarMuerteLocal() {
+        if (grupoPolloMuertoTemporal && escenaJuego) escenaJuego.remove(grupoPolloMuertoTemporal);
+        grupoPolloMuertoTemporal = null;
+      }
+      function mostrarMuerteLocal(yawBase) {
+        if (!escenaJuego || !jugadorPosicion) return;
+        limpiarMuerteLocal();
+        prepararPolloMuerteBase().then((base) => {
+          if (!escenaJuego || !jugadorPosicion || !base || !jugadorMuerto) return;
+          const inst = crearInstanciaPolloMuerto(base, typeof yawBase === 'number' ? yawBase : camaraRotacion.yaw);
+          if (!inst) return;
+          inst.escena.position.copy(jugadorPosicion);
+          inst.escena.position.y += 0.08;
+          inst.escena.userData.baseY = inst.escena.position.y;
+          inst.escena.userData.spawnAt = Date.now();
+          escenaJuego.add(inst.escena);
+          grupoPolloMuertoTemporal = inst.escena;
+          tiempoDesaparicionMuerte = Date.now() + 2800;
+        });
+      }
+      function limpiarMuerteRemota(id) {
+        const rem = muertosRemotos.get(id);
+        if (!rem) return;
+        if (escenaJuego && rem.escena) escenaJuego.remove(rem.escena);
+        muertosRemotos.delete(id);
+      }
+      function mostrarMuerteRemota(id, jugador) {
+        if (!jugador || !jugador.grupo) return;
+        const base = modeloPolloMuerteBase;
+        if (!base) return;
+        let rem = muertosRemotos.get(id);
+        if (!rem) {
+          const inst = crearInstanciaPolloMuerto(base, jugador.objetivoYaw || 0);
+          if (!inst) return;
+          rem = { escena: inst.escena, mixer: inst.mixer, spawnAt: Date.now(), baseY: inst.escena.position.y, fixedYaw: jugador.objetivoYaw || 0 };
+          muertosRemotos.set(id, rem);
+          if (escenaJuego) escenaJuego.add(rem.escena);
+        }
+        rem.escena.position.copy(jugador.grupo.position);
+        rem.escena.position.y += 0.08;
+        rem.spawnAt = Date.now();
+        rem.baseY = rem.escena.position.y;
+        rem.fixedYaw = jugador.objetivoYaw || 0;
+        rem.escena.userData.baseY = rem.baseY;
+        rem.escena.userData.spawnAt = rem.spawnAt;
+        rem.escena.userData.fixedYaw = rem.fixedYaw;
+        rem.escena.rotation.y = rem.fixedYaw;
+        rem.escena.visible = true;
+        jugador.modelo.visible = false;
+        if (jugador.arma) jugador.arma.visible = false;
+        if (jugador.etiqueta && jugador.etiqueta.sprite) jugador.etiqueta.sprite.visible = true;
+      }
+      function ocultarMuerteRemota(id, jugador) {
+        const rem = muertosRemotos.get(id);
+        if (rem && rem.escena) rem.escena.visible = false;
+        if (jugador && jugador.modelo) jugador.modelo.visible = true;
+        if (jugador && jugador.arma) jugador.arma.visible = true;
+      }
+      function actualizarChatVisibilidad() {
+        if (!chatPanel) return;
+        chatPanel.style.display = (!modoOfflineActivo && enJuego) ? 'flex' : 'none';
+      }
+      function agregarLineaChat(nombre, texto) {
+        if (!chatMensajes) return;
+        const linea = document.createElement('div');
+        linea.className = 'chat-line';
+        const safeNombre = (nombre || 'Jugador').toString().slice(0, 16);
+        const safeTexto = (texto || '').toString().slice(0, 120);
+        linea.innerHTML = '<span class="chat-name">' + safeNombre.replace(/</g, '&lt;').replace(/>/g, '&gt;') + ':</span> <span class="chat-text">' + safeTexto.replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</span>';
+        chatMensajes.appendChild(linea);
+        while (chatMensajes.children.length > 30) chatMensajes.removeChild(chatMensajes.firstChild);
+        chatMensajes.scrollTop = chatMensajes.scrollHeight;
+      }
+      function enviarMensajeChat() {
+        if (!db || modoOfflineActivo || !enJuego || !chatInput) return;
+        const texto = (chatInput.value || '').trim();
+        if (!texto) return;
+        chatInput.value = '';
+        const msg = { name: perfilNombre, text: texto, ts: Date.now(), id: miId + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8) };
+        try { safeDbRef('chat/messages/' + msg.id).set(msg); } catch (_) {}
+      }
+      function configurarChatMultijugador() {
+        if (chatCargado || !db || modoOfflineActivo) return;
+        chatCargado = true;
+        if (chatPanel) chatPanel.style.display = enJuego ? 'flex' : 'none';
+        chatMensajesRef = safeDbRef('chat/messages');
+        try {
+          chatMensajesRef.limitToLast ? chatMensajesRef.limitToLast(30).on('child_added', (snap) => {
+            const m = snap.val() || {};
+            if (!m.text) return;
+            agregarLineaChat(m.name || 'Jugador', m.text);
+          }) : chatMensajesRef.on('child_added', (snap) => {
+            const m = snap.val() || {};
+            if (!m.text) return;
+            agregarLineaChat(m.name || 'Jugador', m.text);
+          });
+        } catch (_) {}
+        if (chatSend) chatSend.addEventListener('click', enviarMensajeChat);
+        if (chatInput) {
+          chatInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') enviarMensajeChat(); });
+        }
+      }
+      function actualizarHUD() {
+        if (hudVida) hudVida.textContent = 'VIDA: ' + Math.max(0, Math.round(vidaLocal));
+        if (hudAmmo) hudAmmo.textContent = 'BALAS: ' + Math.max(0, ammoLocal) + '/' + ammoMaxima;
+      }
+      function crearBalaVisual() {
+        const geo = new THREE.BoxGeometry(0.12, 0.12, 0.12);
+        const mat = new THREE.MeshBasicMaterial({ color: 0xf7f72b });
+        return new THREE.Mesh(geo, mat);
+      }
+      function crearParticulaJetpack(posicionBase, direccionBase) {
+        if (!escenaJuego) return null;
+        const geo = new THREE.SphereGeometry(0.045 + Math.random() * 0.035, 8, 8);
+        const mat = new THREE.MeshBasicMaterial({ color: 0x4fb2ff, transparent: true, opacity: 0.95 });
+        const m = new THREE.Mesh(geo, mat);
+        m.position.copy(posicionBase);
+        const dir = direccionBase.clone().normalize();
+        m.userData.v = dir.multiplyScalar(-0.04 - Math.random() * 0.05).add(new THREE.Vector3((Math.random() - 0.5) * 0.08, 0.05 + Math.random() * 0.05, (Math.random() - 0.5) * 0.08));
+        m.userData.life = 0.32 + Math.random() * 0.28;
+        escenaJuego.add(m);
+        jetpackParticulas.push(m);
+        return m;
+      }
+      function actualizarParticulasJetpack(dt) {
+        if (!jetpackParticulas.length) return;
+        jetpackParticulas = jetpackParticulas.filter((p) => {
+          if (!p || !p.material) return false;
+          p.userData.life -= dt;
+          p.position.addScaledVector(p.userData.v, dt * 60);
+          p.userData.v.y -= 0.003 * dt * 60;
+          const a = Math.max(0, p.userData.life / 0.6);
+          p.material.opacity = a;
+          p.scale.setScalar(Math.max(0.01, a));
+          if (p.userData.life <= 0) { if (escenaJuego) escenaJuego.remove(p); return false; }
+          return true;
+        });
+      }
+      function moverArmaLocal() {
+        if (armaLocalView) armaLocalView.visible = false;
+        if (armaLocalViewTP) armaLocalViewTP.visible = false;
+      }
+      function crearPolloMuertoTemporal() {
+        mostrarMuerteLocal(camaraRotacion.yaw);
+      }
+      function aplicarDanioLocal(cantidad) {
+        if (jugadorMuerto) return;
+        const dano = Math.max(1, Math.round(typeof cantidad === 'number' ? cantidad : 7));
+        vidaLocal = Math.max(0, vidaLocal - dano);
+        flashDanioAct = 0.16;
+        actualizarHUD();
+        if (vidaLocal <= 0) {
+          jugadorMuerto = true;
+          keepFirstPersonBeforeDeath = modoPrimeraPersona;
+          modoPrimeraPersona = false;
+          if (btnCamara) btnCamara.textContent = '3ª PERSONA';
+          if (grupoPolloJuego) grupoPolloJuego.visible = false;
+          crearPolloMuertoTemporal();
+          reloadingUntil = performance.now() + 4000;
+          respawnAt = Date.now() + 4000;
+          aplicarVisibilidadUI();
+          actualizarChatVisibilidad();
+          if (db && !modoOfflineActivo) {
+            try {
+              safeDbRef('players/' + miId).transaction((p) => {
+                if (!p) return p;
+                p.hp = 0; p.dead = true; p.respawnAt = respawnAt; p.hitShots = p.hitShots || {};
+                return p;
+              });
+            } catch (_) {}
+          }
+        }
+      }
+      function reaparecerJugadorLocal() {
+        vidaLocal = vidaMaxima;
+        ammoLocal = ammoMaxima;
+        reloadingUntil = 0;
+        jugadorMuerto = false;
+        respawnAt = 0;
+        jumpHoldActivo = false;
+        jetpackActivo = false;
+        jetpackFuel = 0;
+        saltosEnAire = 0;
+        const x = (Math.random() - 0.5) * 18;
+        const z = (Math.random() - 0.5) * 18;
+        jugadorPosicion.set(x, alturaSuelo, z);
+        modoPrimeraPersona = true;
+        if (btnCamara) btnCamara.textContent = '1ª PERSONA';
+        if (grupoPolloJuego) grupoPolloJuego.visible = true;
+        limpiarMuerteLocal();
+        actualizarHUD();
+        aplicarVisibilidadUI();
+        actualizarChatVisibilidad();
+        enviarEstadoLocal();
+      }
+      function aplicarDanioJugadorEnFirebase(targetId, damage, shotId) {
+        if (!db || modoOfflineActivo) return;
+        const ref = safeDbRef('players/' + targetId);
+        let killedThem = false;
+        try {
+          ref.transaction((p) => {
+            killedThem = false;
+            if (!p) return p;
+            const dano = Math.max(1, Math.round(typeof damage === 'number' ? damage : 7));
+            p.hp = typeof p.hp === 'number' ? p.hp : vidaMaxima;
+            p.hitShots = p.hitShots || {};
+            if (p.hitShots[shotId]) return p;
+            const wasDead = p.hp <= 0 || p.dead;
+            p.hitShots[shotId] = true;
+            p.hp = Math.max(0, p.hp - dano);
+            if (p.hp <= 0 && !wasDead) { p.dead = true; p.respawnAt = Date.now() + 4000; killedThem = true; }
+            return p;
+          }, (error, committed) => {
+            if (committed && killedThem) {
+              perfilXp += 35;
+              if (perfilXp >= 100) { perfilXp = perfilXp - 100; perfilNivel += 1; }
+              guardarPerfil();
+              if (barraNivelRelleno) barraNivelRelleno.style.width = Math.max(8, Math.min(100, perfilXp)) + '%';
+              if (nivelNumero) nivelNumero.textContent = String(perfilNivel);
+            }
+          });
+        } catch (_) {}
+      }
+      function sincronizarEstadoLocalDesdeFirebase(p) {
+        if (!p) return;
+        const wasDead = jugadorMuerto;
+        if (typeof p.hp === 'number') vidaLocal = p.hp;
+        if (typeof p.dead === 'boolean') jugadorMuerto = p.dead;
+        if (jugadorMuerto && !wasDead) {
+           keepFirstPersonBeforeDeath = modoPrimeraPersona;
+           modoPrimeraPersona = false;
+           if (btnCamara) btnCamara.textContent = '3ª PERSONA';
+           if (grupoPolloJuego) grupoPolloJuego.visible = false;
+           crearPolloMuertoTemporal();
+           reloadingUntil = performance.now() + 4000;
+           respawnAt = Date.now() + 4000;
+           aplicarVisibilidadUI();
+           actualizarChatVisibilidad();
+        }
+        actualizarHUD();
+      }
+      function nowIsReloading() { return reloadingUntil && performance.now() < reloadingUntil; }
+      function procesarShotEvento(shot) {
+        if (!shot || processedShots.has(shot.id)) return;
+        processedShots.add(shot.id);
+        const daño = Math.max(1, Math.round(typeof shot.damage === 'number' ? shot.damage : 7));
+        const origen = new THREE.Vector3(shot.x, shot.y, shot.z);
+        const direccion = new THREE.Vector3(shot.dx, shot.dy, shot.dz).normalize();
+        const ray = new THREE.Raycaster(origen, direccion, 0, 80);
+        const candidatos = [];
+        const playerHits = [];
+        listadoParedesMundo.forEach((obj) => {
+          if (obj && obj !== objetoAgarradoLocal) {
+            if (obj.hitBoxMesh) candidatos.push(obj.hitBoxMesh); else candidatos.push(obj);
+          }
+        });
+        jugadoresRemotos.forEach((jugador, id) => {
+          if (id !== shot.shooterId && jugador.hitBoxMesh && !jugador.dead) { candidatos.push(jugador.hitBoxMesh); playerHits.push({ id, mesh: jugador.hitBoxMesh }); }
+        });
+        if (miId !== shot.shooterId && grupoPolloJuego && grupoPolloJuego.hitBoxMesh && !jugadorMuerto) {
+          candidatos.push(grupoPolloJuego.hitBoxMesh); playerHits.push({ id: miId, mesh: grupoPolloJuego.hitBoxMesh });
+        }
+        const hits = ray.intersectObjects(candidatos, true);
+        let puntoImpacto = origen.clone().add(direccion.clone().multiplyScalar(shot.speed ? shot.speed * 24 : 24));
+        let targetHit = null;
+        if (hits.length) {
+          const hit = hits[0]; puntoImpacto = hit.point.clone();
+          const found = playerHits.find((p) => p.mesh === hit.object || p.mesh === hit.object.parent);
+          if (found) targetHit = found.id;
+        }
+        if (targetHit) {
+          if (targetHit === miId) aplicarDanioLocal(daño);
+          else aplicarDanioJugadorEnFirebase(targetHit, daño, shot.id);
+        }
+        const bala = crearBalaVisual();
+        if (escenaJuego) escenaJuego.add(bala);
+        bala.position.copy(origen);
+        bala.userData.origin = origen.clone(); bala.userData.target = puntoImpacto.clone(); bala.userData.life = 0.55;
+        balasActivas.push(bala);
+      }
+      function dispararLocal() {
+        if (!enJuego || juegoPausado || jugadorMuerto || nowIsReloading()) return;
+        const ahora = performance.now();
+        if (ahora < canFireUntil) return;
+        if (ammoLocal <= 0) { reloadingUntil = ahora + 1500; actualizarHUD(); return; }
+        ammoLocal -= 1; canFireUntil = ahora + 150; actualizarHUD();
+        const origen = camaraJuego.position.clone();
+        const direccion = new THREE.Vector3(0, 0, -1).applyQuaternion(camaraJuego.quaternion).normalize();
+        const shotId = miId + '_' + (++shotSeq) + '_' + Date.now();
+        const shot = { id: shotId, shooterId: miId, x: origen.x, y: origen.y, z: origen.z, dx: direccion.x, dy: direccion.y, dz: direccion.z, damage: 7, speed: 1.0, createdAt: Date.now() };
+        procesarShotEvento(shot);
+        if (db && !modoOfflineActivo) {
+          try {
+            safeDbRef('shots/' + shotId).set(shot);
+            setTimeout(() => { try { safeDbRef('shots/' + shotId).remove(); } catch (_) {} }, 3000);
+          } catch (_) {}
+        }
+      }
+      function actualizarBalas(dt) {
+        if (!balasActivas.length) return;
+        balasActivas = balasActivas.filter((b) => {
+          b.userData.life -= dt;
+          if (b.userData.life <= 0) { if (escenaJuego) escenaJuego.remove(b); return false; }
+          const origin = b.userData.origin; const target = b.userData.target; const t = 1 - Math.max(0, b.userData.life / 0.65);
+          b.position.lerpVectors(origin, target, Math.min(1, t * 2.1));
+          return true;
+        });
+      }
+      function registrarJugadorRemoto(id, nombre) {
+        if (!escenaJuego || id === miId) return null;
+        if (jugadoresRemotos.has(id)) {
+          const j = jugadoresRemotos.get(id);
+          if (j.etiqueta && j.etiqueta.nombre !== nombre) actualizarEtiquetaNombre(j.etiqueta, nombre);
+          return j;
+        }
+        const visual = crearVisualJugadorDesdeBase(nombre || 'Jugador', modeloPolloJuegoBase);
+        if (!visual) return null;
+        visual.grupo.position.set(0, 0, 0); escenaJuego.add(visual.grupo); jugadoresRemotos.set(id, visual);
+        return visual;
+      }
+      function eliminarJugadorRemoto(id) {
+        const jugador = jugadoresRemotos.get(id);
+        if (!jugador) return;
+        if (escenaJuego) escenaJuego.remove(jugador.grupo);
+        jugadoresRemotos.delete(id);
+        if (remotoRayosLineas.has(id)) { escenaJuego.remove(remotoRayosLineas.get(id)); remotoRayosLineas.delete(id); }
+      }
+      function anguloLerp(a, b, t) { let d = b - a; d = ((d + Math.PI) % (Math.PI * 2)) - Math.PI; return a + d * t; }
+      function aplicarSnapshotRemotos(data) {
+        if (!data || modoOfflineActivo) return;
+        const presentes = new Set();
+        Object.keys(data).forEach((id) => {
+          if (id === miId) return;
+          const p = data[id]; presentes.add(id);
+          const jugador = registrarJugadorRemoto(id, p && p.name ? p.name : 'Jugador');
+          if (!jugador) return;
+          let ySueloRemoto = (typeof p.y === 'number' ? p.y : alturaSuelo) - alturaSuelo;
+          if (ySueloRemoto < 0.01) ySueloRemoto = 0;
+          jugador.objetivoPos.set(typeof p.x === 'number' ? p.x : 0, ySueloRemoto, typeof p.z === 'number' ? p.z : 0);
+          jugador.objetivoYaw = typeof p.yaw === 'number' ? p.yaw : 0;
+          jugador.dead = !!p.dead;
+          jugador.grupo.visible = true;
+          jugador.modelo.visible = !p.dead;
+          if (jugador.arma) jugador.arma.visible = !p.dead;
+          if (p.dead) mostrarMuerteRemota(id, jugador); else ocultarMuerteRemota(id, jugador);
+          if (p.rayTarget && escenaJuego) actualizarLineaRayoRemoto(id, jugador.objetivoPos, p.rayTarget);
+          else {
+            if (remotoRayosLineas.has(id)) { escenaJuego.remove(remotoRayosLineas.get(id)); remotoRayosLineas.delete(id); }
+          }
+        });
+        Array.from(jugadoresRemotos.keys()).forEach((id) => { if (!presentes.has(id)) { eliminarJugadorRemoto(id); limpiarMuerteRemota(id); } });
+      }
+      function actualizarLineaRayoRemoto(id, posOrigen, posDestino) {
+        let linea = remotoRayosLineas.get(id);
+        if (!linea) {
+          const geo = new THREE.BufferGeometry(); const mat = new THREE.LineBasicMaterial({ color: 0x00ff00, linewidth: 3 });
+          linea = new THREE.Line(geo, mat); escenaJuego.add(linea); remotoRayosLineas.set(id, linea);
+        }
+        const puntos = [ new THREE.Vector3(posOrigen.x, posOrigen.y + 0.4, posOrigen.z), new THREE.Vector3(posDestino.x, posDestino.y, posDestino.z) ];
+        linea.geometry.setFromPoints(puntos);
+      }
+      function sincronizarParedesDesdeFirebase(snapshot) {
+        if (modoOfflineActivo) return;
+        const data = snapshot.val() || {}; const clavesPresentes = new Set();
+        Object.keys(data).forEach((wId) => {
+          clavesPresentes.add(wId);
+          const p = data[wId];
+          if (p.ownerId === miId && objetoAgarradoLocal && objetoAgarradoLocal.wallId === wId) return;
+          let paredMesh = listadoParedesMundo.get(wId);
+          if (!paredMesh) {
+            if (p.tipo === 'pollo') paredMesh = generarInstanciaPolloVisual();
+            else if (p.tipo === 'cuadro') paredMesh = generarInstanciaCuadroVisual();
+            else if (p.tipo === 'cuadro_youtuber' || p.tipo === 'cuadro_fijo') paredMesh = generarInstanciaCuadroYoutuberVisual();
+            else if (p.tipo === 'gato') paredMesh = crearInstanciaGatoVisual();
+            else if (p.tipo === 'rampa') paredMesh = generarInstanciaRampaVisual();
+            else if (p.tipo === 'pared_baja') paredMesh = generarInstanciaParedBajaVisual();
+            else if (p.tipo === 'suelo_madera') paredMesh = generarInstanciaSueloMaderaVisual();
+            else if (p.tipo === 'plataforma_chiquita') paredMesh = generarInstanciaPlataformaChiquitaVisual();
+            else if (p.tipo === 'trampa_roja') paredMesh = generarInstanciaTrampaRojaVisual();
+            else paredMesh = generarInstanciaParedVisual();
+            paredMesh.wallId = wId; escenaJuego.add(paredMesh); listadoParedesMundo.set(wId, paredMesh);
+          }
+          paredMesh.position.set(p.x, p.y, p.z);
+          if (p.tipo !== 'pared_baja' || (objetoAgarradoLocal && objetoAgarradoLocal.wallId === wId)) { paredMesh.rotation.y = p.rotY || 0; paredMesh.rotation.x = p.rotX || 0; }
+          if (p.tipo === 'cuadro' && p.imgData && paredMesh.material && paredMesh.material.map) {
+            if (paredMesh.lastImgData !== p.imgData) {
+              paredMesh.lastImgData = p.imgData; const img = new Image();
+              img.onload = () => { const tex = new THREE.Texture(img); tex.needsUpdate = true; paredMesh.material.map = tex; paredMesh.material.needsUpdate = true; };
+              img.src = p.imgData;
+            }
+          }
+        });
+        Array.from(listadoParedesMundo.keys()).forEach((wId) => {
+          if (!clavesPresentes.has(wId)) {
+            const m = listadoParedesMundo.get(wId);
+            if (escenaJuego) escenaJuego.remove(m); listadoParedesMundo.delete(wId);
+            if (objetoAgarradoLocal && objetoAgarradoLocal.wallId === wId) soltarObjetoAgarrado();
+          }
+        });
+      }
+      function conectarMultijugador() {
+        if (!db || !jugadorPosicion || modoOfflineActivo) return;
+        actualizarChatVisibilidad();
+        const myRef = safeDbRef('players/' + miId); const playersRef = safeDbRef('players'); const wallsRef = safeDbRef('walls'); const shotsRef = safeDbRef('shots');
+        try {
+          let rayTargetData = null;
+          if (objetoAgarradoLocal) rayTargetData = { x: objetoAgarradoLocal.position.x, y: objetoAgarradoLocal.position.y, z: objetoAgarradoLocal.position.z };
+          myRef.set({ name: perfilNombre, level: perfilNivel, xp: perfilXp, x: jugadorPosicion.x, y: jugadorPosicion.y, z: jugadorPosicion.z, yaw: camaraRotacion.yaw, pitch: camaraRotacion.pitch, firstPerson: modoPrimeraPersona, rayTarget: rayTargetData, hp: vidaLocal, dead: jugadorMuerto, updatedAt: Date.now() });
+          configurarChatMultijugador();
+          myRef.onDisconnect().remove();
+          playersRef.on('value', (snapshot) => { const data = snapshot.val() || {}; if (data[miId]) sincronizarEstadoLocalDesdeFirebase(data[miId]); aplicarSnapshotRemotos(data); });
+          wallsRef.on('value', sincronizarParedesDesdeFirebase);
+          shotsRef.on('child_added', (snapshot) => { const shot = snapshot.val(); procesarShotEvento(shot); });
+        } catch (_) {}
+      }
+      function enviarEstadoLocal() {
+        if (!db || !jugadorPosicion || modoOfflineActivo) return;
+        actualizarChatVisibilidad();
+        try {
+          let rayTargetData = null;
+          if (objetoAgarradoLocal) rayTargetData = { x: objetoAgarradoLocal.position.x, y: objetoAgarradoLocal.position.y, z: objetoAgarradoLocal.position.z };
+          safeDbRef('players/' + miId).set({ name: perfilNombre, level: perfilNivel, xp: perfilXp, x: jugadorPosicion.x, y: jugadorPosicion.y, z: jugadorPosicion.z, yaw: camaraRotacion.yaw, pitch: camaraRotacion.pitch, firstPerson: modoPrimeraPersona, rayTarget: rayTargetData, hp: vidaLocal, dead: jugadorMuerto, updatedAt: Date.now() });
+        } catch (_) {}
+      }
+      function enviarParedInstanciaAFirebase(pared) {
+        if (!db || modoOfflineActivo) return;
+        try {
+          const datos = { x: pared.position.x, y: pared.position.y, z: pared.position.z, rotY: pared.rotation.y, rotX: pared.rotation.x, tipo: pared.tipoObjeto || 'pared', ownerId: miId };
+          if (pared.tipoObjeto === 'cuadro' && pared.lastImgData) datos.imgData = pared.lastImgData;
+          safeDbRef('walls/' + pared.wallId).set(datos);
+        } catch (_) {}
+      }
+      function eliminarParedDeFirebase(wId) { if (!db || modoOfflineActivo) return; try { safeDbRef('walls/' + wId).remove(); } catch (_) {} }
+      function animarMenu() {
+        if (!enJuego) {
+          requestAnimationFrame(animarMenu);
+          if (grupoPolloMenu) grupoPolloMenu.rotation.y += 0.01;
+          if (renderizadorMenu && escenaMenu && camaraMenu) renderizadorMenu.render(escenaMenu, camaraMenu);
+        }
+      }
+      function iniciarEscenaMenu3D() {
+        if (!contenedorMenu3D) return;
+        escenaMenu = new THREE.Scene();
+        camaraMenu = new THREE.PerspectiveCamera(45, contenedorMenu3D.clientWidth / contenedorMenu3D.clientHeight, 0.1, 100);
+        camaraMenu.position.set(0, 0.55, 2.1);
+        renderizadorMenu = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+        renderizadorMenu.setSize(contenedorMenu3D.clientWidth, contenedorMenu3D.clientHeight);
+        renderizadorMenu.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderizadorMenu.outputEncoding = THREE.sRGBEncoding;
+        contenedorMenu3D.appendChild(renderizadorMenu.domElement);
+        const amb = new THREE.AmbientLight(0xffffff, 1.2); escenaMenu.add(amb);
+        const dir = new THREE.DirectionalLight(0xffffff, 0.8); dir.position.set(5, 12, 6); escenaMenu.add(dir);
+        grupoPolloMenu = new THREE.Group(); escenaMenu.add(grupoPolloMenu);
+        cargarModeloConReintentos('https://cdnloljoad915-a11y.github.io/Pollo/chicken_gun.glb', 0.85, 3).then((modelo) => {
+          grupoPolloMenu.add(modelo); polloCargadoMenu = true; verificarCambioAMenu();
+        });
+        animarMenu();
+      }
+      function prepararPolloJuegoBase() {
+        if (modeloPolloJuegoBase) return Promise.resolve(modeloPolloJuegoBase);
+        if (!window.__polloJuegoPromise) { window.__polloJuegoPromise = cargarModeloConReintentos('https://cdnloljoad915-a11y.github.io/Pollo/chicken_gun.glb', 0.8, 4).then((modelo) => { modeloPolloJuegoBase = modelo; return modeloPolloJuegoBase; }); }
+        return window.__polloJuegoPromise;
+      }
+      function prepararMenu() {
+        if (menu) { menu.style.display = 'flex'; menu.style.opacity = '0'; menu.style.pointerEvents = 'none'; }
+        if (carga) carga.style.display = 'none';
+        iniciarEscenaMenu3D();
+      }
+      function arrancarIntro() {
+        if (!intro) return;
+        setTimeout(() => {
+          intro.style.opacity = '0';
+          setTimeout(() => { intro.style.display = 'none'; }, 2500);
+          if (menu) { menu.style.pointerEvents = 'auto'; menu.style.opacity = '1'; }
+          if (chatPanel) chatPanel.style.display = 'none';
+          forzarMusica();
+        }, 1200);
+      }
+      function aplicarVisibilidadUI() {
+        if (jugadorMuerto) {
+          if (interfazSuperior) interfazSuperior.style.display = 'none';
+          if (joystickZona) joystickZona.style.display = 'none';
+          if (btnSaltar) btnSaltar.style.display = 'none';
+          if (btnConfigAbrir) btnConfigAbrir.style.display = 'none';
+          if (btnConstruirAbrir) btnConstruirAbrir.style.display = 'none';
+          if (btnVotar) btnVotar.style.display = 'none';
+          if (btnAgarrarAccion) btnAgarrarAccion.style.display = 'none';
+          if (btnSubirImagen) btnSubirImagen.style.display = 'none';
+          if (controlesDistanciaObjeto) controlesDistanciaObjeto.style.display = 'none';
+          if (btnDisparar) btnDisparar.style.display = 'none';
+          if (hudVida && hudVida.parentElement) hudVida.parentElement.style.display = 'none';
+          if (chatPanel) chatPanel.style.display = (!modoOfflineActivo && enJuego) ? 'flex' : 'none';
+        } else if (modoCamaraOculta) {
+          interfazSuperior.style.opacity = '0'; joystickZona.style.opacity = '0'; btnSaltar.style.opacity = '0'; btnConstruirAbrir.style.opacity = '0'; btnAgarrarAccion.style.opacity = '0'; btnSubirImagen.style.display = 'none'; controlesDistanciaObjeto.style.display = 'none';
+        } else {
+          if (interfazSuperior) interfazSuperior.style.display = 'flex';
+          if (joystickZona) joystickZona.style.display = 'flex';
+          if (btnSaltar) btnSaltar.style.display = 'flex';
+          if (btnConstruirAbrir) btnConstruirAbrir.style.display = 'block';
+          if (btnVotar) btnVotar.style.display = 'block';
+          if (btnAgarrarAccion) btnAgarrarAccion.style.display = 'block';
+          if (btnDisparar) btnDisparar.style.display = 'flex';
+          if (hudVida && hudVida.parentElement) hudVida.parentElement.style.display = 'flex';
+          actualizarChatVisibilidad();
+          if (objetoApuntadoCuadro && objetoApuntadoCuadro.tipoObjeto === 'cuadro') btnSubirImagen.style.display = 'block';
+          if (objetoAgarradoLocal) { btnAgarrarAccion.style.background = '#edd12b'; controlesDistanciaObjeto.style.display = 'flex'; } 
+          else {
+            controlesDistanciaObjeto.style.display = 'none';
+            if (objetoApuntadoCualquiera) btnAgarrarAccion.style.background = '#62c462';
+            else btnAgarrarAccion.style.background = '#ccc';
+          }
+        }
+      }
+      sliderSens.addEventListener('input', actualizarAjustes); checkCamaraMode.addEventListener('change', actualizarAjustes);
+      btnConfigAbrir.addEventListener('click', () => { juegoPausado = true; pantallaAjustes.style.display = 'flex'; });
+      btnAjustesContinue.addEventListener('click', () => { pantallaAjustes.style.display = 'none'; juegoPausado = false; });
+      btnAjustesExit.addEventListener('click', () => {
+        pantallaAjustes.style.display = 'none'; juegoPausado = false; enJuego = false; soltarObjetoAgarrado();
+        const salirLimpiarYVolver = () => {
+          jugadoresRemotos.forEach((j, id) => { if (escenaJuego) escenaJuego.remove(j.grupo); limpiarMuerteRemota(id); }); jugadoresRemotos.clear();
+          listadoParedesMundo.forEach((m) => { if (escenaJuego) escenaJuego.remove(m); }); listadoParedesMundo.clear();
+          if (zonaJuego) zonaJuego.style.display = 'none';
+          if (chatPanel) chatPanel.style.display = 'none';
+          modoCamaraOculta = false; checkCamaraMode.checked = false; objetoApuntadoCuadro = null; objetoApuntadoCualquiera = null; aplicarVisibilidadUI();
+          iniciandoJuego = false;
+          if (menu) { menu.style.display = 'flex'; menu.style.pointerEvents = 'auto'; menu.style.opacity = '1'; }
+          arrancarMusicaMenuForzado(); animarMenu();
+        };
+        if (db && !modoOfflineActivo) {
+          try { safeDbRef('players/' + miId).remove().then(salirLimpiarYVolver).catch(salirLimpiarYVolver); } catch (_) { salirLimpiarYVolver(); }
+        } else { salirLimpiarYVolver(); }
+      });
+      function limpiarEstadoLocalParaReinicioTotal() {
+        jugadorMuerto = false;
+        vidaLocal = vidaMaxima;
+        ammoLocal = ammoMaxima;
+        reloadingUntil = 0;
+        canFireUntil = 0;
+        respawnAt = 0;
+        jumpHoldActivo = false;
+        jetpackActivo = false;
+        jetpackFuel = 0;
+        saltosEnAire = 0;
+        flashDanioAct = 0;
+        reinicioTotalPendiente = false;
+        localStorage.removeItem('cag_reinicio_total');
+      }
+      async function borrarMundoMultijugadorCompleto() {
+        if (!db || modoOfflineActivo) return;
+        const tareas = [];
+        try { tareas.push(safeDbRef('players').remove()); } catch (_) {}
+        try { tareas.push(safeDbRef('walls').remove()); } catch (_) {}
+        try { tareas.push(safeDbRef('shots').remove()); } catch (_) {}
+        try { tareas.push(safeDbRef('votes').remove()); } catch (_) {}
+        try { tareas.push(safeDbRef('chat/messages').remove()); } catch (_) {}
+        try { tareas.push(safeDbRef('chat').remove()); } catch (_) {}
+        try { await Promise.allSettled(tareas); } catch (_) {}
+      }
+      async function aplicarReinicioTotalPendienteSiHaceFalta() {
+        if (!reinicioTotalPendiente) return;
+        reinicioTotalPendiente = false;
+        localStorage.removeItem('cag_reinicio_total');
+        await borrarMundoMultijugadorCompleto();
+      }
+      function abrirVentanaSecreta() {
+        if (pantallaResetSecreto) pantallaResetSecreto.style.display = 'flex';
+        if (inputResetSecreto) { inputResetSecreto.value = ''; setTimeout(() => inputResetSecreto.focus(), 50); }
+        juegoPausado = true;
+      }
+      function cerrarVentanaSecreta() {
+        if (pantallaResetSecreto) pantallaResetSecreto.style.display = 'none';
+        juegoPausado = false;
+      }
+      function confirmarCodigoSecreto() {
+        const valor = (inputResetSecreto && inputResetSecreto.value || '').trim();
+        if (valor !== CODIGO_REINICIO_TOTAL) return;
+        cerrarVentanaSecreta();
+        reinicioTotalPendiente = true;
+        localStorage.setItem('cag_reinicio_total', '1');
+        limpiarEstadoLocalParaReinicioTotal();
+        if (db && !modoOfflineActivo) { try { safeDbRef('players/' + miId).remove(); } catch (_) {} }
+        volverAlMenuGeneral();
+      }
+      if (btnResetSecreto) btnResetSecreto.addEventListener('click', (e) => { e.stopPropagation(); abrirVentanaSecreta(); });
+      if (btnResetSecretoEnviar) btnResetSecretoEnviar.addEventListener('click', confirmarCodigoSecreto);
+      if (inputResetSecreto) inputResetSecreto.addEventListener('keydown', (e) => { if (e.key === 'Enter') confirmarCodigoSecreto(); if (e.key === 'Escape') cerrarVentanaSecreta(); });
+      if (pantallaResetSecreto) pantallaResetSecreto.addEventListener('pointerdown', (e) => { if (e.target === pantallaResetSecreto) cerrarVentanaSecreta(); });
+      btnConstruirAbrir.addEventListener('click', () => { pantallaConstruccion.style.display = 'flex'; });
+      btnCerrarConstruccion.addEventListener('click', () => { pantallaConstruccion.style.display = 'none'; });
+      if (btnVotar) { btnVotar.addEventListener('click', () => { if (votoEstaActivo()) return; actualizarListaVotoJugadores(); abrirPanelVoto(); }); }
+      if (btnIniciarVoto) btnIniciarVoto.addEventListener('click', iniciarVotoGlobal);
+      if (btnCerrarVotoCrear) btnCerrarVotoCrear.addEventListener('click', cerrarPanelVoto);
+      if (selectorVotoAccion) { selectorVotoAccion.addEventListener('change', () => { if (filaVotoObjetivo) filaVotoObjetivo.style.display = selectorVotoAccion.value === 'clear' ? 'none' : 'flex'; }); }
+      if (btnVotoSi) btnVotoSi.addEventListener('click', () => votarEnCurso('yes'));
+      if (btnVotoNo) btnVotoNo.addEventListener('click', () => votarEnCurso('no'));
+      function generarInstanciaParedVisual() {
+        const geo = new THREE.BoxGeometry(4.5, 3.5, 0.35); const mat = new THREE.MeshStandardMaterial({ map: texturaParedMadera, roughness: 0.9, metalness: 0.1 }); const mesh = new THREE.Mesh(geo, mat);
+        mesh.geometry.computeBoundingBox(); mesh.tipoObjeto = 'pared'; mesh.hitBoxMesh = crearHitboxOculta(4.5, 3.5, 0.35); mesh.hitBoxMesh.userData.targetParent = mesh; mesh.add(mesh.hitBoxMesh); return mesh;
+      }
+      function generarInstanciaRampaVisual() {
+        const shape = new THREE.Shape(); shape.moveTo(0, 0); shape.lineTo(3.0, 0); shape.lineTo(0, 2.2); shape.lineTo(0, 0);
+        const extrudeSettings = { depth: 2.2, bevelEnabled: false }; const geo = new THREE.ExtrudeGeometry(shape, extrudeSettings); geo.center();
+        const mat = new THREE.MeshStandardMaterial({ map: texturaParedMadera, roughness: 0.9, metalness: 0.1 }); const mesh = new THREE.Mesh(geo, mat);
+        mesh.geometry.computeBoundingBox(); mesh.tipoObjeto = 'rampa'; mesh.hitBoxMesh = crearHitboxOculta(3.0, 2.2, 2.2); mesh.hitBoxMesh.userData.targetParent = mesh; mesh.add(mesh.hitBoxMesh); return mesh;
+      }
+      function generarInstanciaParedBajaVisual() {
+        const geo = new THREE.BoxGeometry(4.5, 0.35, 0.35); const mat = new THREE.MeshStandardMaterial({ map: texturaParedMadera, roughness: 0.9, metalness: 0.1 }); const mesh = new THREE.Mesh(geo, mat);
+        mesh.geometry.computeBoundingBox(); mesh.tipoObjeto = 'pared_baja'; mesh.hitBoxMesh = crearHitboxOculta(4.5, 0.35, 0.35); mesh.hitBoxMesh.userData.targetParent = mesh; mesh.add(mesh.hitBoxMesh); return mesh;
+      }
+      function generarInstanciaSueloMaderaVisual() {
+        const geo = new THREE.BoxGeometry(3.5, 0.2, 3.5); const mat = new THREE.MeshStandardMaterial({ map: texturaParedMadera, roughness: 0.9, metalness: 0.1 }); const mesh = new THREE.Mesh(geo, mat);
+        mesh.geometry.computeBoundingBox(); mesh.tipoObjeto = 'suelo_madera'; mesh.hitBoxMesh = crearHitboxOculta(3.5, 0.2, 3.5); mesh.hitBoxMesh.userData.targetParent = mesh; mesh.add(mesh.hitBoxMesh); return mesh;
+      }
+      function generarInstanciaPlataformaChiquitaVisual() {
+        const geo = new THREE.BoxGeometry(1.7, 0.25, 1.7); const mat = new THREE.MeshStandardMaterial({ map: texturaParedMadera, roughness: 0.9, metalness: 0.1 }); const mesh = new THREE.Mesh(geo, mat);
+        mesh.geometry.computeBoundingBox(); mesh.tipoObjeto = 'plataforma_chiquita'; mesh.hitBoxMesh = crearHitboxOculta(1.7, 0.25, 1.7); mesh.hitBoxMesh.userData.targetParent = mesh; mesh.add(mesh.hitBoxMesh); return mesh;
+      }
+      function generarInstanciaTrampaRojaVisual() {
+        const geo = new THREE.BoxGeometry(3.5, 0.2, 3.5); 
+        const mat = new THREE.MeshStandardMaterial({ color: 0xff0000, roughness: 0.9, metalness: 0.1 }); 
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.geometry.computeBoundingBox(); 
+        mesh.tipoObjeto = 'trampa_roja'; 
+        mesh.hitBoxMesh = crearHitboxOculta(3.5, 0.2, 3.5); 
+        mesh.hitBoxMesh.userData.targetParent = mesh; 
+        mesh.add(mesh.hitBoxMesh); 
+        return mesh;
+      }
+      function generarInstanciaPolloVisual() {
+        const grupo = new THREE.Group(); grupo.tipoObjeto = 'pollo';
+        const hitBoxGeo = new THREE.BoxGeometry(1.2, 1.1, 1.2); const hitBoxMat = new THREE.MeshBasicMaterial({ visible: false }); const hitBoxMesh = new THREE.Mesh(hitBoxGeo, hitBoxMat); hitBoxMesh.position.set(0, 0.55, 0); grupo.add(hitBoxMesh); grupo.hitBoxMesh = hitBoxMesh;
+        if (modeloPolloJuegoBase) { const clón = THREE.SkeletonUtils && typeof THREE.SkeletonUtils.clone === 'function' ? THREE.SkeletonUtils.clone(modeloPolloJuegoBase) : modeloPolloJuegoBase.clone(true); clón.scale.set(0.8, 0.8, 0.8); centrarYApoyarModelo(clón, 0.8); grupo.add(clón); } else { grupo.add(crearPolloFallback()); }
+        return grupo;
+      }
+      function generarInstanciaCuadroVisual() {
+        const geo = new THREE.BoxGeometry(2.0, 2.0, 0.15); const mat = new THREE.MeshStandardMaterial({ map: texturaCuadroBase, roughness: 0.7, metalness: 0.1 }); const mesh = new THREE.Mesh(geo, mat);
+        mesh.geometry.computeBoundingBox(); mesh.tipoObjeto = 'cuadro'; mesh.lastImgData = ''; mesh.hitBoxMesh = crearHitboxOculta(2.0, 2.0, 0.15); mesh.hitBoxMesh.userData.targetParent = mesh; mesh.add(mesh.hitBoxMesh); return mesh;
+      }
+      function instanciarYAgarrarObjetoComun(mesh, tipoStr) {
+        pantallaConstruccion.style.display = 'none'; if (!enJuego) return;
+        if (!mesh.tipoObjeto) mesh.tipoObjeto = tipoStr || 'pared';
+        const wId = 'w_' + Math.random().toString(36).slice(2, 10); mesh.wallId = wId; mesh.position.set(jugadorPosicion.x, 1.0, jugadorPosicion.z); mesh.rotation.set(0, camaraRotacion.yaw, 0);
+        escenaJuego.add(mesh); listadoParedesMundo.set(wId, mesh); enviarParedInstanciaAFirebase(mesh); distanciaObjetoAgarrado = 3.8; agarrarObjetoEspecifico(mesh);
+      }
+      itemParedMadera.addEventListener('click', () => instanciarYAgarrarObjetoComun(generarInstanciaParedVisual(), 'pared'));
+      itemRampaMadera.addEventListener('click', () => instanciarYAgarrarObjetoComun(generarInstanciaRampaVisual(), 'rampa'));
+      itemParedBaja.addEventListener('click', () => instanciarYAgarrarObjetoComun(generarInstanciaParedBajaVisual(), 'pared_baja'));
+      itemSueloMadera.addEventListener('click', () => instanciarYAgarrarObjetoComun(generarInstanciaSueloMaderaVisual(), 'suelo_madera'));
+      itemPolloObjeto.addEventListener('click', () => instanciarYAgarrarObjetoComun(generarInstanciaPolloVisual(), 'pollo'));
+      itemCuadroObjeto.addEventListener('click', () => instanciarYAgarrarObjetoComun(generarInstanciaCuadroVisual(), 'cuadro'));
+      if (itemCuadroYoutuberObjeto) itemCuadroYoutuberObjeto.addEventListener('click', () => instanciarYAgarrarObjetoComun(generarInstanciaCuadroYoutuberVisual(), 'cuadro_youtuber'));
+      if (itemGatoObjeto) itemGatoObjeto.addEventListener('click', () => instanciarYAgarrarObjetoComun(crearInstanciaGatoVisual(), 'gato'));
+      itemPlataformaChiquita.addEventListener('click', () => instanciarYAgarrarObjetoComun(generarInstanciaPlataformaChiquitaVisual(), 'plataforma_chiquita'));
+      if(itemTrampaRoja) itemTrampaRoja.addEventListener('click', () => instanciarYAgarrarObjetoComun(generarInstanciaTrampaRojaVisual(), 'trampa_roja')); 
+      btnObjetoMas.addEventListener('click', () => { if (objetoAgarradoLocal) distanciaObjetoAgarrado = Math.min(12.0, distanciaObjetoAgarrado + 0.4); });
+      btnObjetoMenos.addEventListener('click', () => { if (objetoAgarradoLocal) distanciaObjetoAgarrado = Math.max(1.8, distanciaObjetoAgarrado - 0.4); });
+      function agarrarObjetoEspecifico(pared) {
+        if (objetoAgarradoLocal) soltarObjetoAgarrado();
+        objetoAgarradoLocal = pared; btnAgarrarAccion.textContent = 'SOLTAR'; btnAgarrarAccion.style.background = '#edd12b'; controlesEdicionObjeto.style.display = 'flex';
+        sliderRotarObjetoY.value = Math.round((pared.rotation.y * 180) / Math.PI) % 360; sliderRotarObjetoX.value = Math.round((pared.rotation.x * 180) / Math.PI) % 360;
+        if (!rayoVerdeLocal && escenaJuego) { const geo = new THREE.BufferGeometry(); const mat = new THREE.LineBasicMaterial({ color: 0x00ff00, linewidth: 3 }); rayoVerdeLocal = new THREE.Line(geo, mat); escenaJuego.add(rayoVerdeLocal); }
+        aplicarVisibilidadUI(); actualizarPosicionObjetoYEvitarTieso(); enviarEstadoLocal();
+      }
+      function soltarObjetoAgarrado() {
+        if (!objetoAgarradoLocal) return;
+        enviarParedInstanciaAFirebase(objetoAgarradoLocal); objetoAgarradoLocal = null; btnAgarrarAccion.textContent = 'AGARRAR'; btnAgarrarAccion.style.background = '#ccc'; controlesEdicionObjeto.style.display = 'none';
+        if (rayoVerdeLocal && escenaJuego) { escenaJuego.remove(rayoVerdeLocal); rayoVerdeLocal = null; }
+        aplicarVisibilidadUI(); enviarEstadoLocal();
+      }
+      function actualizarPosicionObjetoYEvitarTieso() {
+        if (!objetoAgarradoLocal) return;
+        const dirCamara = new THREE.Vector3(0, 0, -1).applyQuaternion(camaraJuego.quaternion).normalize();
+        let origenMano = camaraJuego.position.clone().add(new THREE.Vector3(0, -0.2, 0));
+        let destinoPos = origenMano.clone().add(dirCamara.multiplyScalar(distanciaObjetoAgarrado));
+        if (destinoPos.y < -10.0) destinoPos.y = -10.0;
+        objetoAgarradoLocal.position.copy(destinoPos);
+        if (rayoVerdeLocal) { const puntos = [ camaraJuego.position.clone().add(new THREE.Vector3(0, -0.3, 0)), objetoAgarradoLocal.position.clone() ]; rayoVerdeLocal.geometry.setFromPoints(puntos); }
+      }
+      btnAgarrarAccion.addEventListener('click', () => {
+        if (objetoAgarradoLocal) { soltarObjetoAgarrado(); return; }
+        if (objetoApuntadoCualquiera) {
+          const dx = objetoApuntadoCualquiera.position.x - jugadorPosicion.x; const dy = objetoApuntadoCualquiera.position.y - jugadorPosicion.y; const dz = objetoApuntadoCualquiera.position.z - jugadorPosicion.z;
+          distanciaObjetoAgarrado = Math.max(1.8, Math.min(12.0, Math.sqrt(dx*dx + dy*dy + dz*dz)));
+          agarrarObjetoEspecifico(objetoApuntadoCualquiera);
+        }
+      });
+      function saltarLocal() {
+        if (juegoPausado || jugadorMuerto) return;
+        jumpHoldActivo = true;
+        if (enSuelo || performance.now() - ultimoTiempoSuelo <= ventanaCoyote) {
+          velocidadY = fuerzaSalto;
+          enSuelo = false;
+          ultimoTiempoSuelo = 0;
+          saltosEnAire = 1;
+          jetpackActivo = false;
+          jetpackFuel = 0;
+          enviarEstadoLocal();
+          return;
+        }
+        if (saltosEnAire === 1) {
+          velocidadY = fuerzaSalto * 0.95;
+          saltosEnAire = 2;
+          jetpackActivo = false;
+          jetpackFuel = 0;
+          enviarEstadoLocal();
+          return;
+        }
+        if (saltosEnAire >= 2) {
+          jetpackActivo = true;
+          jetpackFuel = 0.9;
+          saltosEnAire = 3;
+          if (velocidadY < 0.12) velocidadY = 0.12;
+          const baseJet = jugadorPosicion.clone().add(new THREE.Vector3(0, 0.52, 0));
+          for (let i = 0; i < 6; i++) crearParticulaJetpack(baseJet, new THREE.Vector3(0, -1, 0));
+          enviarEstadoLocal();
+        }
+      }
+      if (btnSaltar) {
+        btnSaltar.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          saltarLocal();
+        });
+        btnSaltar.addEventListener('pointerup', () => { jumpHoldActivo = false; jetpackActivo = false; });
+        btnSaltar.addEventListener('pointerleave', () => { jumpHoldActivo = false; jetpackActivo = false; });
+        btnSaltar.addEventListener('touchend', () => { jumpHoldActivo = false; jetpackActivo = false; });
+      }
+      if (btnDisparar) {
+        btnDisparar.addEventListener('pointerdown', (e) => { e.stopPropagation(); isShooting = true; dispararLocal(); });
+        btnDisparar.addEventListener('pointerup', () => { isShooting = false; });
+        btnDisparar.addEventListener('pointerleave', () => { isShooting = false; });
+      }
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space') { e.preventDefault(); saltarLocal(); }
+        if (e.code === 'KeyF' || e.code === 'Enter') { isShooting = true; dispararLocal(); }
+      });
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'Space') { jumpHoldActivo = false; jetpackActivo = false; }
+        if (e.code === 'KeyF' || e.code === 'Enter') { isShooting = false; }
+      });
+      btnSubirImagen.addEventListener('click', () => { if (objetoApuntadoCuadro && objetoApuntadoCuadro.tipoObjeto === 'cuadro') inputArchivoImagen.click(); });
+      inputArchivoImagen.addEventListener('change', (e) => {
+        const archivo = e.target.files[0]; if (!archivo || !objetoApuntadoCuadro || objetoApuntadoCuadro.tipoObjeto !== 'cuadro') return;
+        const lector = new FileReader();
+        lector.onload = (evento) => {
+          const base64Str = evento.target.result; objetoApuntadoCuadro.lastImgData = base64Str;
+          const img = new Image(); img.onload = () => { const tex = new THREE.Texture(img); tex.needsUpdate = true; objetoApuntadoCuadro.material.map = tex; objetoApuntadoCuadro.material.needsUpdate = true; }; img.src = base64Str;
+          enviarParedInstanciaAFirebase(objetoApuntadoCuadro);
+        };
+        lector.readAsDataURL(archivo);
+      });
+      sliderRotarObjetoY.addEventListener('input', () => { if (!objetoAgarradoLocal) return; objetoAgarradoLocal.rotation.y = (parseInt(sliderRotarObjetoY.value, 10) * Math.PI) / 180; enviarParedInstanciaAFirebase(objetoAgarradoLocal); });
+      sliderRotarObjetoX.addEventListener('input', () => { if (!objetoAgarradoLocal) return; objetoAgarradoLocal.rotation.x = (parseInt(sliderRotarObjetoX.value, 10) * Math.PI) / 180; enviarParedInstanciaAFirebase(objetoAgarradoLocal); });
+      btnEliminarObjeto.addEventListener('click', () => {
+        if (!objetoAgarradoLocal) return;
+        const wId = objetoAgarradoLocal.wallId; if (escenaJuego) escenaJuego.remove(objetoAgarradoLocal); listadoParedesMundo.delete(wId); eliminarParedDeFirebase(wId);
+        objetoAgarradoLocal = null; btnAgarrarAccion.textContent = 'AGARRAR'; btnAgarrarAccion.style.background = '#ccc'; controlesEdicionObjeto.style.display = 'none';
+        if (rayoVerdeLocal && escenaJuego) { escenaJuego.remove(rayoVerdeLocal); rayoVerdeLocal = null; }
+        aplicarVisibilidadUI(); enviarEstadoLocal();
+      });
+      function procesarColisionesParedes(posFutura, radioCuerpo) {
+        let mejorApoyo = null;
+        const ahora = performance.now();
+        const ejeY = new THREE.Vector3(0, 1, 0);
+        function registrarApoyo(altura) {
+          if (typeof altura !== 'number' || !isFinite(altura)) return;
+          if (mejorApoyo === null || altura > mejorApoyo) mejorApoyo = altura;
+        }
+        function resolverCajaRotada(pared, halfX, halfY, halfZ, soporteExtra) {
+          const posLocal = posFutura.clone().sub(pared.position);
+          posLocal.applyAxisAngle(ejeY, -pared.rotation.y);
+          const alcanceX = halfX + radioCuerpo;
+          const alcanceZ = halfZ + radioCuerpo;
+          const pies = posFutura.y - alturaSuelo;
+          const tope = pared.position.y + halfY;
+          const base = pared.position.y - halfY;
+          const dentroHuella = Math.abs(posLocal.x) <= alcanceX && Math.abs(posLocal.z) <= alcanceZ;
+          const puedeApoyar = velocidadY <= 0.08 && pies >= tope - 0.25 && pies <= tope + 0.4 && Math.abs(posLocal.x) <= halfX + 0.1 && Math.abs(posLocal.z) <= halfZ + 0.1;
+          const puntito = soporteExtra > 0 && Math.sqrt(posLocal.x * posLocal.x + posLocal.z * posLocal.z) <= soporteExtra && pies >= tope - 0.25 && pies <= tope + 0.4;
+          if (puedeApoyar || puntito) {
+            registrarApoyo(tope + alturaSuelo);
+            return true;
+          }
+          if (dentroHuella && pies + 0.6 > base && pies - 0.15 < tope) {
+            const penX = alcanceX - Math.abs(posLocal.x);
+            const penZ = alcanceZ - Math.abs(posLocal.z);
+            if (penX < penZ) posLocal.x = Math.sign(posLocal.x || 1) * alcanceX;
+            else posLocal.z = Math.sign(posLocal.z || 1) * alcanceZ;
+            posLocal.applyAxisAngle(ejeY, pared.rotation.y);
+            posFutura.x = pared.position.x + posLocal.x;
+            posFutura.z = pared.position.z + posLocal.z;
+            return true;
+          }
+          return false;
+        }
+        function resolverRampa(pared) {
+          const posLocal = posFutura.clone().sub(pared.position);
+          posLocal.applyAxisAngle(ejeY, -pared.rotation.y);
+          const halfX = 1.5; const halfZ = 1.1; const alto = 2.2; const baseY = -alto / 2;
+          const pies = posFutura.y - alturaSuelo;
+          const huellaX = Math.abs(posLocal.x) <= halfX + radioCuerpo;
+          const huellaZ = Math.abs(posLocal.z) <= halfZ + radioCuerpo;
+          if (!huellaX || !huellaZ) return false;
+          const t = (posLocal.x + halfX) / (halfX * 2);
+          const tClamped = Math.max(0, Math.min(1, t));
+          const topeLocal = baseY + (1 - tClamped) * alto;
+          const topeMundo = pared.position.y + topeLocal;
+          const puedeApoyar = velocidadY <= 0.08 && pies >= topeMundo - 0.25 && pies <= topeMundo + 0.4;
+          if (puedeApoyar) { registrarApoyo(topeMundo + alturaSuelo); return true; }
+          const dentroVolumen = pies + 0.55 > pared.position.y + baseY && pies - 0.12 < topeMundo;
+          if (dentroVolumen) {
+            const limiteX = halfX + radioCuerpo; const limiteZ = halfZ + radioCuerpo;
+            const penLeft = posLocal.x - (-limiteX); const penRight = limiteX - posLocal.x; const penFront = posLocal.z - (-limiteZ); const penBack = limiteZ - posLocal.z;
+            const menor = Math.min(penLeft, penRight, penFront, penBack);
+            if (menor === penLeft) posLocal.x = -limiteX; else if (menor === penRight) posLocal.x = limiteX; else if (menor === penFront) posLocal.z = -limiteZ; else posLocal.z = limiteZ;
+            posLocal.applyAxisAngle(ejeY, pared.rotation.y); posFutura.x = pared.position.x + posLocal.x; posFutura.z = pared.position.z + posLocal.z; return true;
+          }
+          return false;
+        }
+        listadoParedesMundo.forEach((pared) => {
+          if (objetoAgarradoLocal && objetoAgarradoLocal.wallId === pared.wallId) return;
+          if (pared.tipoObjeto === 'pollo') return;
+          if (pared.tipoObjeto === 'trampa_roja') {
+            const posL = posFutura.clone().sub(pared.position);
+            posL.applyAxisAngle(ejeY, -pared.rotation.y);
+            const piesY = posFutura.y - alturaSuelo;
+            const tope = pared.position.y + 0.1;
+            if (Math.abs(posL.x) <= 1.75 && Math.abs(posL.z) <= 1.75) {
+              if (piesY >= pared.position.y - 0.2 && piesY <= tope + 0.4) {
+                 aplicarDanioLocal(9999);
+              }
+            }
+            return;
+          }
+          if (pared.tipoObjeto === 'rampa') { resolverRampa(pared); return; }
+          if (pared.tipoObjeto === 'suelo_madera') { resolverCajaRotada(pared, 1.75, 0.1, 1.75, 0); return; }
+          if (pared.tipoObjeto === 'plataforma_chiquita') { resolverCajaRotada(pared, 0.85, 0.125, 0.85, 0.18); return; }
+          if (pared.tipoObjeto === 'pared_baja') { resolverCajaRotada(pared, 2.25, 0.175, 0.175, 0.42); return; }
+          if (pared.tipoObjeto === 'cuadro' || pared.tipoObjeto === 'cuadro_youtuber' || pared.tipoObjeto === 'cuadro_fijo') { resolverCajaRotada(pared, 1.0, 1.0, 0.075, 0); return; }
+          if (pared.tipoObjeto === 'gato') { resolverCajaRotada(pared, 0.65, 0.7, 0.45, 0.12); return; }
+          if (pared.tipoObjeto === 'pared') { resolverCajaRotada(pared, 2.25, 1.75, 0.175, 0); }
+        });
+        if (mejorApoyo !== null) {
+          if (posFutura.y < mejorApoyo) posFutura.y = mejorApoyo;
+          velocidadY = 0; enSuelo = true; ultimoTiempoSuelo = ahora; return;
+        }
+        if (posFutura.y <= alturaSuelo) {
+          posFutura.y = alturaSuelo; velocidadY = 0; enSuelo = true; ultimoTiempoSuelo = ahora;
+        } else { enSuelo = false; }
+      }
+      function iniciarJuego() {
+        if (!contenedorJuego3d || enJuego) return;
+        enJuego = true; juegoPausado = false; detenerMusicaMenu();
+        escenaJuego = new THREE.Scene(); escenaJuego.background = new THREE.Color(0x87ceeb); escenaJuego.fog = new THREE.FogExp2(0x87ceeb, 0.015);
+        camaraJuego = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+        jugadorPosicion = new THREE.Vector3(0, alturaSuelo, 0); camaraJuego.position.copy(jugadorPosicion);
+        renderizadorJuego = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+        renderizadorJuego.setSize(window.innerWidth, window.innerHeight); renderizadorJuego.setPixelRatio(1); renderizadorJuego.outputEncoding = THREE.sRGBEncoding;
+        contenedorJuego3d.innerHTML = ''; contenedorJuego3d.appendChild(renderizadorJuego.domElement);
+        const luzAmbiente = new THREE.AmbientLight(0xffffff, 0.8); escenaJuego.add(luzAmbiente);
+        const luzDireccional = new THREE.DirectionalLight(0xffffff, 0.6); luzDireccional.position.set(20, 40, 20); escenaJuego.add(luzDireccional);
+        const cargadorTextura = new THREE.TextureLoader();
+        cargadorTextura.load('https://i.postimg.cc/W19qrcRP/36586259-textura-campo-de-cesped.jpg', (tex) => {
+          tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(150, 150);
+          const geometriaSuelo = new THREE.PlaneGeometry(500, 500); const materialSuelo = new THREE.MeshStandardMaterial({ map: tex, roughness: 1.0, metalness: 0.0 });
+          const terrenoCesped = new THREE.Mesh(geometriaSuelo, materialSuelo); terrenoCesped.rotation.x = -Math.PI / 2; escenaJuego.add(terrenoCesped);
+        });
+        prepararPolloJuegoBase().then(() => {
+          if (!modeloPolloJuegoBase) return;
+          grupoPolloJuego = new THREE.Group();
+          const local = THREE.SkeletonUtils && typeof THREE.SkeletonUtils.clone === 'function' ? THREE.SkeletonUtils.clone(modeloPolloJuegoBase) : modeloPolloJuegoBase.clone(true);
+          local.scale.set(0.8, 0.8, 0.8); centrarYApoyarModelo(local, 0.8); grupoPolloJuego.add(local); escenaJuego.add(grupoPolloJuego);
+          if(!modoOfflineActivo) conectarMultijugador();
+        });
+        configurarControlesJuego(); actualizarAjustes();
+        (function bucleJuego() {
+          if (enJuego) {
+            requestAnimationFrame(bucleJuego);
+            if (!juegoPausado) {
+              if (isShooting) dispararLocal();
+              let estaCaminando = joystickMovimiento.x !== 0 || joystickMovimiento.y !== 0;
+              listadoParedesMundo.forEach((pared) => {
+                if (pared.tipoObjeto === 'pared_baja' && (!objetoAgarradoLocal || objetoAgarradoLocal.wallId !== pared.wallId)) { pared.rotation.y += 0.02; }
+              });
+              if (grupoPolloMuertoTemporal) {
+                const baseY = typeof grupoPolloMuertoTemporal.userData.baseY === 'number' ? grupoPolloMuertoTemporal.userData.baseY : grupoPolloMuertoTemporal.position.y;
+                const fixedYaw = typeof grupoPolloMuertoTemporal.userData.fixedYaw === 'number' ? grupoPolloMuertoTemporal.userData.fixedYaw : grupoPolloMuertoTemporal.rotation.y;
+                const spawnAt = typeof grupoPolloMuertoTemporal.userData.spawnAt === 'number' ? grupoPolloMuertoTemporal.userData.spawnAt : Date.now();
+                const edad = Date.now() - spawnAt;
+                const progreso = Math.max(0, Math.min(1, edad / 2800));
+                const elevacion = 0.02 + progreso * 0.16;
+                grupoPolloMuertoTemporal.rotation.y = fixedYaw;
+                grupoPolloMuertoTemporal.position.y = baseY + elevacion;
+                grupoPolloMuertoTemporal.traverse((n) => {
+                  if (n.isMesh && n.material) {
+                    const mats = Array.isArray(n.material) ? n.material : [n.material];
+                    mats.forEach((mat) => {
+                      if (!mat) return;
+                      mat.transparent = true;
+                      mat.opacity = Math.max(0, 1 - progreso);
+                    });
+                  }
+                });
+                if (Date.now() >= tiempoDesaparicionMuerte) { limpiarMuerteLocal(); }
+              }
+              muertosRemotos.forEach((rem, id) => {
+                if (!rem || !rem.escena) return;
+                const baseY = typeof rem.baseY === 'number' ? rem.baseY : rem.escena.position.y;
+                const fixedYaw = typeof rem.fixedYaw === 'number' ? rem.fixedYaw : rem.escena.rotation.y;
+                const spawnAt = typeof rem.spawnAt === 'number' ? rem.spawnAt : Date.now();
+                const edad = Date.now() - spawnAt;
+                const progreso = Math.max(0, Math.min(1, edad / 2800));
+                const elevacion = 0.02 + progreso * 0.16;
+                rem.escena.rotation.y = fixedYaw;
+                rem.escena.position.y = baseY + elevacion;
+                rem.escena.traverse((n) => {
+                  if (n.isMesh && n.material) {
+                    const mats = Array.isArray(n.material) ? n.material : [n.material];
+                    mats.forEach((mat) => {
+                      if (!mat) return;
+                      mat.transparent = true;
+                      mat.opacity = Math.max(0, 1 - progreso);
+                    });
+                  }
+                });
+                if (edad >= 2800) {
+                  if (escenaJuego && rem.escena) escenaJuego.remove(rem.escena);
+                  muertosRemotos.delete(id);
+                  return;
+                }
+              });              if (jugadorMuerto) {
+                modoPrimeraPersona = false; if (btnCamara) btnCamara.textContent = '3ª PERSONA';
+                if (Date.now() >= respawnAt && respawnAt > 0) reaparecerJugadorLocal();
+              } else {
+                if (!enSuelo) {
+                  if (jetpackActivo && jumpHoldActivo) {
+                    velocidadY = Math.min(0.2, velocidadY + 0.014);
+                    jetpackFuel = Math.max(0, jetpackFuel - 0.016);
+                    const baseJet = jugadorPosicion.clone().add(new THREE.Vector3(0, 0.55, 0));
+                    for (let i = 0; i < 3; i++) crearParticulaJetpack(baseJet, new THREE.Vector3(0, -1, 0));
+                    if (jetpackFuel <= 0) jetpackActivo = false;
+                  } else {
+                    velocidadY += gravedad;
+                  }
+                  jugadorPosicion.y += velocidadY;
+                  if (jugadorPosicion.y <= alturaSuelo) { jugadorPosicion.y = alturaSuelo; velocidadY = 0; enSuelo = true; saltosEnAire = 0; jetpackActivo = false; jetpackFuel = 0; enviarEstadoLocal(); }
+                }
+                if (estaCaminando) {
+                  const forwardX = Math.sin(camaraRotacion.yaw); const forwardZ = Math.cos(camaraRotacion.yaw);
+                  const rightX = Math.cos(camaraRotacion.yaw); const rightZ = -Math.sin(camaraRotacion.yaw);
+                  const direccionX = joystickMovimiento.y * forwardX - joystickMovimiento.x * rightX; const direccionZ = joystickMovimiento.y * forwardZ - joystickMovimiento.x * rightZ;
+                  jugadorPosicion.x += direccionX * velocidadJugador; jugadorPosicion.z += direccionZ * velocidadJugador;
+                }
+                procesarColisionesParedes(jugadorPosicion, 0.45);
+              }
+              if (camaraJuego) {
+                if (modoPrimeraPersona) {
+                  camaraJuego.position.copy(jugadorPosicion); camaraJuego.position.y = jugadorPosicion.y + 0.35;
+                  const objetivoX = jugadorPosicion.x + Math.sin(camaraRotacion.yaw) * Math.cos(camaraRotacion.pitch); const objetivoZ = jugadorPosicion.z + Math.cos(camaraRotacion.yaw) * Math.cos(camaraRotacion.pitch); const objetivoY = camaraJuego.position.y + Math.sin(camaraRotacion.pitch);
+                  camaraJuego.lookAt(new THREE.Vector3(objetivoX, objetivoY, objetivoZ));
+                } else {
+                  const distanciaTripode = 3.0; const camX = jugadorPosicion.x - Math.sin(camaraRotacion.yaw) * distanciaTripode * Math.cos(camaraRotacion.pitch); const camZ = jugadorPosicion.z - Math.cos(camaraRotacion.yaw) * distanciaTripode * Math.cos(camaraRotacion.pitch); const camY = jugadorPosicion.y + 1.2 - Math.sin(camaraRotacion.pitch) * distanciaTripode;
+                  camaraJuego.position.set(camX, Math.max(0.2, camY), camZ); camaraJuego.lookAt(new THREE.Vector3(jugadorPosicion.x, jugadorPosicion.y + 0.4, jugadorPosicion.z));
+                }
+                if (objetoAgarradoLocal) actualizarPosicionObjetoYEvitarTieso();
+                moverArmaLocal();
+                raycasterMira.setFromCamera(new THREE.Vector2(0, 0), camaraJuego);
+                const objetosInteractuables = [];
+                listadoParedesMundo.forEach((p) => {
+                  if (!objetoAgarradoLocal || objetoAgarradoLocal.wallId !== p.wallId) {
+                    if (p.tipoObjeto === 'pollo' && p.hitBoxMesh) objetosInteractuables.push(p.hitBoxMesh); else objetosInteractuables.push(p);
+                  }
+                });
+                const intersecciones = raycasterMira.intersectObjects(objetosInteractuables, true);
+                if (intersecciones.length > 0 && intersecciones[0].distance < 7.5) {
+                  let objHit = intersecciones[0].object;
+                  if (objHit.userData && objHit.userData.targetParent) objetoApuntadoCualquiera = objHit.userData.targetParent; else if (objHit.parent && objHit.parent.tipoObjeto === 'pollo') objetoApuntadoCualquiera = objHit.parent; else objetoApuntadoCualquiera = objHit;
+                  if (objetoApuntadoCualquiera.tipoObjeto === 'cuadro') { objetoApuntadoCuadro = objetoApuntadoCualquiera; if (!modoCamaraOculta) btnSubirImagen.style.display = 'block'; } else { objetoApuntadoCuadro = null; btnSubirImagen.style.display = 'none'; }
+                } else { objetoApuntadoCualquiera = null; objetoApuntadoCuadro = null; btnSubirImagen.style.display = 'none'; }
+                if (!modoCamaraOculta && !objetoAgarradoLocal) {
+                  if (objetoApuntadoCualquiera) btnAgarrarAccion.style.background = '#62c462'; else btnAgarrarAccion.style.background = '#ccc';
+                }
+              }
+              if (reloadingUntil && performance.now() >= reloadingUntil) { ammoLocal = ammoMaxima; reloadingUntil = 0; actualizarHUD(); }
+              actualizarBalas(0.016);
+              actualizarAnimacionesMuerte(0.016);
+              actualizarParticulasJetpack(0.016);
+              if (grupoPolloJuego) {
+                grupoPolloJuego.position.x = jugadorPosicion.x; grupoPolloJuego.position.z = jugadorPosicion.z; grupoPolloJuego.position.y = jugadorPosicion.y - alturaSuelo;
+                if (estaCaminando) { const anguloInterno = Math.atan2(joystickMovimiento.x, joystickMovimiento.y); grupoPolloJuego.rotation.y = camaraRotacion.yaw + anguloInterno; } else { grupoPolloJuego.rotation.y = camaraRotacion.yaw; }
+                grupoPolloJuego.visible = !modoPrimeraPersona && !jugadorMuerto;
+              }
+              if (!modoOfflineActivo) {
+                jugadoresRemotos.forEach((jugador) => {
+                  jugador.grupo.position.lerp(jugador.objetivoPos, 0.18); jugador.grupo.rotation.y = anguloLerp(jugador.grupo.rotation.y, jugador.objetivoYaw, 0.18);
+                  if (jugador.arma) { jugador.arma.visible = true; jugador.arma.position.set(0.34, 0.58, 0.15); jugador.arma.rotation.set(0, Math.PI / 2, 0); }
+                });
+                const ahora = performance.now();
+                if (ahora - ultimoEnvioRed > 50) { enviarEstadoLocal(); if (objetoAgarradoLocal) enviarParedInstanciaAFirebase(objetoAgarradoLocal); ultimoEnvioRed = ahora; }
+              }
+            }
+            if (renderizadorJuego && escenaJuego && camaraJuego) { renderizadorJuego.render(escenaJuego, camaraJuego); }
+          }
+        })();
+        if (carga) { carga.style.opacity = '0'; setTimeout(() => { carga.style.display = 'none'; if (zonaJuego) zonaJuego.style.display = 'block'; actualizarChatVisibilidad(); }, 400); }
+      }
+      function verificarYLimpiarSalaVacia() {
+        if (db && !modoOfflineActivo) {
+          try { safeDbRef('players/' + miId).remove(); } catch (_) {}
+        }
+      }
+      function configurarControlesJuego() {
+        if (joystickZona) { joystickZona.addEventListener('pointerdown', (e) => { if (juegoPausado) return; if (joystickPointerId !== null) return; joystickPointerId = e.pointerId; activePointers[e.pointerId] = { startX: e.clientX, startY: e.clientY, isJoystick: true }; actualizarJoystickVistas(e); }); }
+        window.addEventListener('pointerdown', (e) => {
+          if (!enJuego || juegoPausado) return;
+          if (e.target.closest('#joystick-zona') || e.target.closest('#interfaz-superior') || e.target.closest('#btn-saltar') || e.target.closest('#btn-config-abrir') || e.target.closest('#btn-construir-abrir') || e.target.closest('#btn-agarrar-accion') || e.target.closest('#btn-disparar') || e.target.closest('#btn-subir-imagen') || e.target.closest('#btn-reset-secreto') || e.target.closest('#controles-distancia-objeto') || e.target.closest('#pantalla-ajustes') || e.target.closest('#pantalla-construccion') || e.target.closest('#controles-edicion-objeto') || e.target.closest('#pantalla-reset-secreto')) return;
+          if (cameraPointerId === null) { cameraPointerId = e.pointerId; activePointers[e.pointerId] = { lastX: e.clientX, lastY: e.clientY, isCamera: true }; }
+        });
+        function actualizarJoystickVistas(e) {
+          const rect = joystickZona.getBoundingClientRect(); joystickCentro = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+          const deltaX = e.clientX - joystickCentro.x; const deltaY = e.clientY - joystickCentro.y; const distancia = Math.sqrt(deltaX * deltaX + deltaY * deltaY); const radioMaximo = 45;
+          const limitadoX = distancia > radioMaximo ? (deltaX / distancia) * radioMaximo : deltaX; const limitadoY = distancia > radioMaximo ? (deltaY / distancia) * radioMaximo : deltaY;
+          joystickPuntero.style.transform = `translate(${limitadoX}px, ${limitadoY}px)`; joystickMovimiento.x = limitadoX / radioMaximo; joystickMovimiento.y = -limitadoY / radioMaximo;
+        }
+        window.addEventListener('pointermove', (e) => {
+          if (juegoPausado) return;
+          if (e.pointerId === joystickPointerId) { actualizarJoystickVistas(e); } 
+          else if (e.pointerId === cameraPointerId && activePointers[e.pointerId]) {
+            const pt = activePointers[e.pointerId]; const deltaX = e.clientX - pt.lastX; const deltaY = e.clientY - pt.lastY;
+            camaraRotacion.yaw -= deltaX * valorSensibilidad; camaraRotacion.pitch = Math.max(-0.6, Math.min(0.6, camaraRotacion.pitch - deltaY * valorSensibilidad));
+            pt.lastX = e.clientX; pt.lastY = e.clientY;
+          }
+        });
+        const handlePointerUp = (e) => {
+          if (e.pointerId === joystickPointerId) { joystickPointerId = null; joystickPuntero.style.transform = 'translate(0px, 0px)'; joystickMovimiento = { x: 0, y: 0 }; } 
+          else if (e.pointerId === cameraPointerId) { cameraPointerId = null; }
+          delete activePointers[e.pointerId];
+        };
+        window.addEventListener('pointerup', handlePointerUp); window.addEventListener('pointercancel', handlePointerUp);
+      }
+      function actualizarAjustes() { valorSensibilidad = parseInt(sliderSens.value, 10) * multiplicadorSens; modoCamaraOculta = checkCamaraMode.checked; aplicarVisibilidadUI(); }
+      if (btnCamara) {
+        btnCamara.addEventListener('click', () => {
+          if (juegoPausado || jugadorMuerto) return;
+          modoPrimeraPersona = !modoPrimeraPersona; btnCamara.textContent = modoPrimeraPersona ? '1ª PERSONA' : '3ª PERSONA';
+          if (grupoPolloJuego) grupoPolloJuego.visible = !modoPrimeraPersona && !jugadorMuerto; moverArmaLocal(); enviarEstadoLocal();
+        });
+      }
+      if (btnGuardarNombre) btnGuardarNombre.addEventListener('click', guardarPerfil);
+      if (inputNombre) { inputNombre.addEventListener('keydown', (e) => { if (e.key === 'Enter') { guardarPerfil(); inputNombre.blur(); } }); }
+      if (botonJugar) { botonJugar.addEventListener('click', () => { modoOfflineActivo = false; avanzarCargaJuego(); }); }
+      if (botonOffline) { botonOffline.addEventListener('click', () => { modoOfflineActivo = true; avanzarCargaJuego(); }); }
+      async function avanzarCargaJuego() {
+        if (iniciandoJuego || enJuego) return;
+        iniciandoJuego = true; guardarPerfil(); forzarMusica();
+        if (menu) {
+          menu.style.pointerEvents = 'none'; menu.style.opacity = '0';
+          setTimeout(() => { menu.style.display = 'none'; if (carga) { carga.style.display = 'flex'; setTimeout(() => { carga.style.opacity = '1'; }, 50); } }, 300);
+        }
+        try { await aplicarReinicioTotalPendienteSiHaceFalta(); await Promise.all([ new Promise(r => setTimeout(r, 700)), prepararPolloJuegoBase(), prepararArmaJuegoBase(), prepararGatoJuegoBase() ]); iniciarJuego(); } catch (_) { iniciarJuego(); }
+      }
+      window.addEventListener('resize', () => {
+        if (camaraMenu && renderizadorMenu && contenedorMenu3D) { camaraMenu.aspect = contenedorMenu3D.clientWidth / contenedorMenu3D.clientHeight; camaraMenu.updateProjectionMatrix(); renderizadorMenu.setSize(contenedorMenu3D.clientWidth, contenedorMenu3D.clientHeight); }
+        if (enJuego && camaraJuego && renderizadorJuego) { camaraJuego.aspect = window.innerWidth / window.innerHeight; camaraJuego.updateProjectionMatrix(); renderizadorJuego.setSize(window.innerWidth, window.innerHeight); }
+      });
+      window.addEventListener('beforeunload', () => { verificarYLimpiarSalaVacia(); });
+      setTimeout(() => { tiempoEsperaTerminado = true; prepararMenu(); arrancarIntro(); }, 200);
+    });
+  </script>
+  <div id="pantalla-voto-crear">
+    <div id="menu-voto-crear">
+      <h3>NUEVO VOTO</h3>
+      <div class="fila-voto">
+        <label>ACCIÓN</label>
+        <select id="selector-voto-accion">
+          <option value="kick">Sacar jugador</option>
+          <option value="clear">Limpiar todos los objetos</option>
+        </select>
+      </div>
+      <div class="fila-voto" id="fila-voto-objetivo">
+        <label>JUGADOR</label>
+        <select id="selector-voto-objetivo"></select>
+      </div>
+      <div id="texto-voto-info">No puedes votarte a ti mismo. Si ya hay un voto activo, no se puede iniciar otro.</div>
+      <button id="btn-iniciar-voto" class="btn-retro">INICIAR VOTO</button>
+      <button id="btn-cerrar-voto-crear" class="btn-retro">CERRAR</button>
+    </div>
+  </div>
+  <div id="pantalla-voto">
+    <div id="menu-voto-panel">
+      <h3 id="textoVotoTitulo">VOTACIÓN</h3>
+      <div id="texto-voto-estado"></div>
+      <div id="texto-voto-contador">7</div>
+      <div id="texto-voto-resumen"></div>
+      <div id="bloque-voto-activo">
+        <div id="textoVotoInfo"></div>
+        <div id="fila-voto-acciones">
+          <button id="btn-voto-si" class="btn-retro">SÍ</button>
+          <button id="btn-voto-no" class="btn-retro">NO</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
